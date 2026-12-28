@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المبادرات في ريادة الأعمال الخضراء</title>
+<meta name="description" content="توثيق وعرض مبادرات مدرسية في ريادة الأعمال الخضراء مرتبة بتاريخ تنفيذها، مع روابط لمشاهدة التوثيق المنشور على إنستجرام.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+    background: linear-gradient(180deg, #e8f6ec 0%, #f4fbf5 240px, #f7fcf8 100%);
+    color: #173d24;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { text-align: center; padding: 28px 8px 8px; }
+  h1 { font-size: clamp(1.5rem, 4.5vw, 2.4rem); font-weight: 800; color: #14632f; line-height: 1.5; }
+  .intro { max-width: 720px; margin: 10px auto 0; color: #33684a; font-size: clamp(0.95rem, 2.5vw, 1.05rem); }
+  .period { margin-top: 8px; color: #4a7d5d; font-weight: 500; font-size: 0.95rem; }
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    max-width: 760px; margin: 24px auto 0;
+  }
+  .stat {
+    background: #ffffff; border: 1px solid #cde9d4; border-radius: 16px;
+    padding: 14px 6px; text-align: center; box-shadow: 0 2px 8px rgba(20, 99, 47, 0.06);
+  }
+  .stat .num { display: block; font-size: 1.7rem; font-weight: 800; color: #178a43; line-height: 1.2; }
+  .stat .lbl { font-size: 0.85rem; color: #4a7d5d; font-weight: 500; }
+  .controls { max-width: 860px; margin: 28px auto 0; }
+  .search-row { position: relative; }
+  .search-row input {
+    width: 100%; padding: 13px 46px 13px 16px; font: inherit; font-size: 1rem;
+    border: 2px solid #b7e0c2; border-radius: 999px; background: #fff; color: #173d24; outline: none;
+  }
+  .search-row input:focus { border-color: #178a43; box-shadow: 0 0 0 4px rgba(23, 138, 67, 0.12); }
+  .search-icon { position: absolute; top: 50%; right: 17px; transform: translateY(-50%); color: #178a43; pointer-events: none; display: flex; }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+  .chip, .sort-btn {
+    font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    border-radius: 999px; padding: 9px 20px; min-height: 44px;
+    border: 2px solid #b7e0c2; background: #fff; color: #14632f;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .chip:hover, .sort-btn:hover { border-color: #178a43; }
+  .chip.active { background: #178a43; border-color: #178a43; color: #fff; }
+  .sort-btn { background: #e8f6ec; }
+  .count { text-align: center; margin: 20px 0 4px; color: #33684a; font-weight: 700; }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 16px; margin-top: 16px;
+  }
+  .card {
+    background: #fff; border: 1px solid #cde9d4; border-radius: 18px; padding: 18px;
+    box-shadow: 0 2px 10px rgba(20, 99, 47, 0.06);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .badge-num {
+    background: #178a43; color: #fff; font-weight: 800; border-radius: 999px;
+    min-width: 34px; height: 34px; padding: 0 8px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 0.95rem;
+  }
+  .badge-type {
+    background: #e8f6ec; color: #14632f; border: 1px solid #b7e0c2;
+    border-radius: 999px; padding: 3px 14px; font-size: 0.85rem; font-weight: 700;
+  }
+  .card h2 { font-size: 1.08rem; font-weight: 800; color: #173d24; line-height: 1.6; }
+  .meta { font-size: 0.92rem; color: #4a7d5d; display: flex; flex-direction: column; gap: 2px; }
+  .meta .k { font-weight: 700; color: #33684a; }
+  .watch {
+    margin-top: auto; display: block; text-align: center; text-decoration: none;
+    background: linear-gradient(135deg, #1da34f, #147a3a); color: #fff; font-weight: 800;
+    border-radius: 12px; padding: 12px 16px; min-height: 48px;
+    transition: filter 0.15s;
+  }
+  .watch:hover { filter: brightness(1.08); }
+  .note { font-size: 0.8rem; color: #7a9a86; text-align: center; }
+  .empty {
+    display: none; text-align: center; padding: 44px 16px; color: #4a7d5d;
+    background: #fff; border: 1px dashed #b7e0c2; border-radius: 18px; margin-top: 16px; font-weight: 700;
+  }
+  footer { text-align: center; margin-top: 44px; padding-top: 28px; border-top: 1px solid #cde9d4; }
+  .ig-account { font-weight: 800; color: #14632f; text-decoration: none; font-size: 1.05rem; }
+  .ig-account:hover { text-decoration: underline; }
+  .dl-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+  .dl-btn {
+    font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; min-height: 50px;
+    border: none; border-radius: 12px; padding: 12px 28px; color: #fff;
+    background: linear-gradient(135deg, #1da34f, #147a3a);
+    transition: filter 0.15s, opacity 0.15s;
+  }
+  .dl-btn:hover:not(:disabled) { filter: brightness(1.08); }
+  .dl-btn:disabled { opacity: 0.55; cursor: wait; }
+  .dl-btn.pdf { background: linear-gradient(135deg, #2e9e63, #0f6b4f); }
+  .toast {
+    display: none; max-width: 560px; margin: 16px auto 0; padding: 10px 18px;
+    background: #fff8e6; border: 1px solid #ecd9a0; color: #7a5b12;
+    border-radius: 12px; font-weight: 700; font-size: 0.92rem;
+  }
+  .signature { margin-top: 26px; color: #33684a; font-weight: 800; font-size: 1.02rem; }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .wrap { padding: 16px 12px 40px; }
+    .chip, .sort-btn { padding: 9px 14px; font-size: 0.9rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌿 المبادرات في ريادة الأعمال الخضراء ( ساعة _ ريادة ) 🌱</h1>
+    <p class="intro">توثيق وعرض مبادرات مدرسية في ريادة الأعمال الخضراء مرتبة بتاريخ تنفيذها، مع روابط لمشاهدة التوثيق المنشور على إنستجرام.</p>
+    <p class="period">فترة التنفيذ: الأربعاء 4 نوفمبر 2026 إلى الاثنين 30 نوفمبر 2026</p>
+    <div class="stats">
+      <div class="stat"><span class="num">15</span><span class="lbl">مبادرة موثقة</span></div>
+      <div class="stat"><span class="num">12</span><span class="lbl">فيديو</span></div>
+      <div class="stat"><span class="num">3</span><span class="lbl">منشورات</span></div>
+      <div class="stat"><span class="num">5</span><span class="lbl">أيام تنفيذ</span></div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="search-row">
+      <span class="search-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      </span>
+      <input id="search" type="search" placeholder="ابحث بالعنوان أو الفئة المستفيدة أو التاريخ..." aria-label="ابحث">
+    </div>
+    <div class="filter-row" role="group" aria-label="تصفية المبادرات">
+      <button type="button" class="chip active" data-filter="all">جميع المبادرات</button>
+      <button type="button" class="chip" data-filter="video">الفيديوهات</button>
+      <button type="button" class="chip" data-filter="post">المنشورات</button>
+      <button type="button" class="sort-btn" id="sortBtn">الترتيب: الأقدم أولاً ⇅</button>
+    </div>
+  </div>
+
+  <p class="count" id="count">عرض 15 من أصل 15 مبادرة</p>
+  <main class="grid" id="grid"></main>
+  <div class="empty" id="empty">لا توجد مبادرات مطابقة لبحثك. جرّب كلمة أخرى.</div>
+
+  <footer>
+    <a class="ig-account" href="https://www.instagram.com/edugovmsd9604/" target="_blank" rel="noopener noreferrer">حساب إنستجرام: edugovmsd9604 ↗</a>
+    <div class="dl-row">
+      <button type="button" class="dl-btn" id="excelBtn">تنزيل كشف Excel</button>
+      <button type="button" class="dl-btn pdf" id="pdfBtn">تنزيل PDF</button>
+    </div>
+    <p class="toast" id="toast" role="status"></p>
+    <p class="signature">أخصائي التوجيه المهني عبدالله أحمد الشحي</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var INITIATIVES = [
+  {n:1, type:"video", title:"حوار في الإذاعة المدرسية عن ريادة الأعمال", date:"الأربعاء 4 نوفمبر 2026", time:"8:04 ص", audience:"طلبة المدرسة والكادر الإداري والتدريسي", ts:Date.UTC(2026,10,4,8,4), url:"https://www.instagram.com/reel/DfTjkrDIOHc/?utm_source=ig_web_copy_link&gwpx=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:2, type:"video", title:"اعلان عن مسابقة ريادة الأعمال الخضراء بطابور الصباح", date:"الثلاثاء 10 نوفمبر 2026", time:"12:26 م", audience:"معلمي وطلبة المدرسة", ts:Date.UTC(2026,10,10,12,26), url:"https://www.instagram.com/reel/DfjeYCuotgt/?utm_source=ig_web_copy_link&bqrl=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:3, type:"video", title:"كلمة الإذاعة مع الإعلان عن مسابقة في ريادة الأعمال الخضراء", date:"10 نوفمبر 2026", time:"12:26 م", audience:"طلبة المدرسة والكادر الإداري والتدريسي", ts:Date.UTC(2026,10,10,12,26), url:"https://www.instagram.com/reel/DfjeYCuotgt/?utm_source=ig_web_copy_link&cnvx=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:4, type:"video", title:"كلمة في إذاعة المدرسة عن ريادة الأعمال الخضراء", date:"10 نوفمبر 2026", time:"12:29 م", audience:"الطلبة والكادر الإداري والتعليمي والمجتمع", ts:Date.UTC(2026,10,10,12,29), url:"https://www.instagram.com/reel/DfjetzTBpdC/?utm_source=ig_web_copy_link&cnvx=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:5, type:"post", title:"نشرة توعوية بالانستجرام ( بوستر ) عن ريادة الأعمال الخضراء", date:"10 نوفمبر 2026", time:"12:33 م", audience:"الطلبة والكادر الإداري والتعليمي والمجتمع", ts:Date.UTC(2026,10,10,12,33), url:"https://www.instagram.com/p/DfjfMDgIeMc/?utm_source=ig_web_copy_link&lqvp=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:6, type:"post", title:"نشرة توعوية بالانستجرام ( بوستر ) عن ريادة الأعمال الخضراء", date:"10 نوفمبر 2026", time:"12:34 م", audience:"الطلبة والكادر الإداري والتعليمي", ts:Date.UTC(2026,10,10,12,34), url:"https://www.instagram.com/p/DfjfR2Ro4Kj/?utm_source=ig_web_copy_link&dmpr=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:7, type:"post", title:"مسابقة ساعة _ ريادة", date:"10 نوفمبر 2026", time:"12:35 م", audience:"طلبة الصف العاشر والحادي عشر", ts:Date.UTC(2026,10,10,12,35), url:"https://www.instagram.com/p/DfjfWZKIxh4/?utm_source=ig_web_copy_link&bqrl=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:8, type:"video", title:"مسابقة ساعة _ ريادة", date:"10 نوفمبر 2026", time:"4:45 م", audience:"طلبة العاشر والحادي عشر", ts:Date.UTC(2026,10,10,16,45), url:"https://www.instagram.com/reel/Dfj8BIuI1um/?utm_source=ig_web_copy_link&evlk=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:9, type:"video", title:"بودكاست عن ريادة الأعمال الخضراء", date:"الجمعة 13 نوفمبر 2026", time:"8:41 ص", audience:"الطلبة والكادر الإداري والتعليمي والمجتمع", ts:Date.UTC(2026,10,13,8,41), url:"https://www.instagram.com/reel/Dfqy8i3IF8w/?utm_source=ig_web_copy_link&lqvp=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:10, type:"video", title:"ضمن العمل التشاركي قدم معلم الحاسوب محاضرة عن ريادة الأعمال الخضراء", date:"13 نوفمبر 2026", time:"9:02 ص", audience:"الطلبة والكادر الإداري والتعليمي", ts:Date.UTC(2026,10,13,9,2), url:"https://www.instagram.com/reel/Dfq1VEzIRyz/?utm_source=ig_web_copy_link"},
+  {n:11, type:"video", title:"مشاركة الطالب منذر علي الشحي من الصف العاشر بهاكثون عن ريادة الأعمال الخضراء", date:"13 نوفمبر 2026", time:"6:16 م", audience:"الطلبة والكادر الإداري والتعليمي والمجتمع", ts:Date.UTC(2026,10,13,18,16), url:"https://www.instagram.com/reel/Dfr01DMoTDo/?utm_source=ig_web_copy_link&dmpr=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:12, type:"video", title:"مشاركة طلبة المدرسة في البيت المحمي حيث الزراعة المستدامة", date:"13 نوفمبر 2026", time:"6:48 م", audience:"الطلبة والكادر الإداري والتعليمي والمجتمع", ts:Date.UTC(2026,10,13,18,48), url:"https://www.instagram.com/reel/Dfr4cOqonr5/?utm_source=ig_web_copy_link&jplx=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:13, type:"video", title:"بوستر مسابقة الأعمال الريادية في الأيام النوفمبرية", date:"السبت 14 نوفمبر 2026", time:"8:04 ص", audience:"طلبة المدرسة", ts:Date.UTC(2026,10,14,8,4), url:"https://www.instagram.com/reel/DftTgTAoscZ/?utm_source=ig_web_copy_link&jplx=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="},
+  {n:14, type:"video", title:"صناعة محتوى تأسيس شركة طلابية بالذكاء الاصطناعي ضمن مسابقة الأعمال الريادية", date:"الاثنين 30 نوفمبر 2026", time:"4:06 م", audience:"المتابعون لموقع التواصل من طلبة وكادر تدريسي وإداري والمجتمع", ts:Date.UTC(2026,10,30,16,6), url:"https://www.instagram.com/reel/DgXXYyaoonF/?utm_source=ig_web_copy_link&evlk=MzRlODBiNWFlZA=="},
+  {n:15, type:"video", title:"صناعة محتوى باستخدام الذكاء الاصطناعي لمشروع شركة طلابية ضمن مسابقة الأعمال الريادية", date:"30 نوفمبر 2026", time:"4:17 م", audience:"المتابعون لموقع التواصل من طلبة وكادر تدريسي وإداري والمجتمع", ts:Date.UTC(2026,10,30,16,17), url:"https://www.instagram.com/reel/DgXYtqBoWD-/?utm_source=ig_web_copy_link&evlk=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA=="}
+];
+
+var state = { filter: "all", query: "", newestFirst: false };
+var grid = document.getElementById("grid");
+var countEl = document.getElementById("count");
+var emptyEl = document.getElementById("empty");
+
+function visibleItems() {
+  var q = state.query.trim();
+  var items = INITIATIVES.filter(function (it) {
+    if (state.filter !== "all" && it.type !== state.filter) return false;
+    if (!q) return true;
+    var hay = it.title + " " + it.audience + " " + it.date + " " + it.time;
+    return hay.indexOf(q) !== -1;
+  });
+  // Stable sort: equal timestamps (cards 2 and 3) keep their original order in both directions.
+  items.sort(function (a, b) { return state.newestFirst ? b.ts - a.ts : a.ts - b.ts; });
+  return items;
+}
+
+function render() {
+  var items = visibleItems();
+  grid.innerHTML = "";
+  items.forEach(function (it) {
+    var card = document.createElement("article");
+    card.className = "card";
+    card.setAttribute("data-n", it.n);
+    var typeLabel = it.type === "video" ? "فيديو إنستجرام" : "منشور إنستجرام";
+    card.innerHTML =
+      '<div class="card-top"><span class="badge-num">' + it.n + '</span>' +
+      '<span class="badge-type">' + typeLabel + '</span></div>' +
+      "<h2></h2>" +
+      '<div class="meta">' +
+      '<span><span class="k">تاريخ التنفيذ:</span> <span class="d"></span> — <span class="t"></span></span>' +
+      '<span><span class="k">الفئة المستفيدة:</span> <span class="a"></span></span>' +
+      "</div>" +
+      '<a class="watch" target="_blank" rel="noopener noreferrer">مشاهدة على إنستجرام ↗</a>' +
+      '<p class="note">قد يتطلب عرض محتوى إنستجرام تسجيل الدخول إليه.</p>';
+    card.querySelector("h2").textContent = it.title;
+    card.querySelector(".d").textContent = it.date;
+    card.querySelector(".t").textContent = it.time;
+    card.querySelector(".a").textContent = it.audience;
+    card.querySelector(".watch").href = it.url;
+    grid.appendChild(card);
+  });
+  countEl.textContent = "عرض " + items.length + " من أصل " + INITIATIVES.length + " مبادرة";
+  emptyEl.style.display = items.length ? "none" : "block";
+  grid.style.display = items.length ? "grid" : "none";
+}
+
+document.getElementById("search").addEventListener("input", function (e) {
+  state.query = e.target.value;
+  render();
+});
+
+var chips = document.querySelectorAll(".chip");
+chips.forEach(function (chip) {
+  chip.addEventListener("click", function () {
+    chips.forEach(function (c) { c.classList.remove("active"); });
+    chip.classList.add("active");
+    state.filter = chip.getAttribute("data-filter");
+    render();
+  });
+});
+
+var sortBtn = document.getElementById("sortBtn");
+sortBtn.addEventListener("click", function () {
+  state.newestFirst = !state.newestFirst;
+  sortBtn.textContent = state.newestFirst ? "الترتيب: الأحدث أولاً ⇅" : "الترتيب: الأقدم أولاً ⇅";
+  render();
+});
+
+var toast = document.getElementById("toast");
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(function () { toast.style.display = "none"; }, 6000);
+}
+
+function downloadBase64File(dataFile, filename, mime, btn, missingMsg) {
+  var label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "جارٍ التجهيز...";
+  fetch(dataFile)
+    .then(function (res) {
+      if (!res.ok) throw new Error("not-found");
+      return res.text();
+    })
+    .then(function (b64) {
+      var clean = b64.replace(/\s+/g, "");
+      var bin = atob(clean);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var blob = new Blob([bytes], { type: mime });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    })
+    .catch(function () { showToast(missingMsg); })
+    .then(function () {
+      btn.disabled = false;
+      btn.textContent = label;
+    });
+}
+
+document.getElementById("excelBtn").addEventListener("click", function () {
+  downloadBase64File(
+    "excel-data.txt",
+    "كشف-المبادرات-الخضراء-2026.xlsx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    this,
+    "تعذّر تنزيل كشف Excel الآن. حاول مرة أخرى بعد قليل."
+  );
+});
+
+document.getElementById("pdfBtn").addEventListener("click", function () {
+  downloadBase64File(
+    "pdf-data.txt",
+    "المبادرات-في-ريادة-الأعمال-الخضراء-2026.pdf",
+    "application/pdf",
+    this,
+    "ملف PDF غير متاح بعد، وسيُضاف قريباً إن شاء الله."
+  );
+});
+
+render();
+</script>
+</body>
+</html>
