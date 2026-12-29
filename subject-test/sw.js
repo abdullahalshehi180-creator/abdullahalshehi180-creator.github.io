@@ -1,6 +1,6 @@
 /* منصة اختبار اختيار المواد والتخصصات — service worker
    Bump VERSION whenever any precached file changes. */
-const VERSION = 'v3-2026-12-29-teacher';
+const VERSION = 'v4-2026-12-29-teacher';
 const CACHE = 'subject-test-' + VERSION;
 const PRECACHE = [
   './',
