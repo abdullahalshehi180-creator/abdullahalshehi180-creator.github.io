@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مواقيت الصلاة</title>
+<meta name="description" content="مواقيت الصلاة والإقامة والقبلة والطقس — يعمل على الهاتف والحاسوب وشاشات التلفاز">
+<meta name="theme-color" content="#064e3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مواقيت الصلاة">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="ornament" aria-hidden="true"></div>
+
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" aria-label="القائمة" aria-haspopup="true">☰</button>
+  <div class="place">
+    <h1 id="mosqueName">نيابة ليما</h1>
+    <div id="cityLine" class="city-line">نيابة ليما — مسندم — عُمان</div>
+  </div>
+  <div class="top-actions">
+    <button id="installBtn" class="pill-btn install" hidden>⬇ تثبيت التطبيق</button>
+    <button id="tvBtn" class="icon-btn" aria-label="وضع التلفاز" title="وضع التلفاز">📺</button>
+    <button id="fsBtn" class="icon-btn" aria-label="ملء الشاشة" title="ملء الشاشة">⛶</button>
+  </div>
+</header>
+
+<nav id="menu" class="menu" hidden aria-label="القائمة الرئيسية">
+  <button data-panel="settings">⚙️ الإعدادات والشاشات</button>
+  <button data-panel="themes">🎨 الثيمات</button>
+  <button data-panel="location">📍 الموقع</button>
+  <button data-panel="qibla">🧭 القبلة</button>
+  <button data-panel="help">📖 التعليمات</button>
+  <button data-panel="changelog">🆕 سجل التحديثات</button>
+  <button id="menuInstall">⬇ تثبيت على هذا الجهاز</button>
+</nav>
+
+<main id="main">
+  <section class="dates card">
+    <div class="date-row">
+      <span id="gregDate">—</span>
+      <span class="dot">•</span>
+      <span id="hijriDate">—</span>
+      <span class="hijri-adj">
+        <button id="hijriMinus" aria-label="إنقاص يوم هجري">−</button>
+        <button id="hijriPlus" aria-label="زيادة يوم هجري">+</button>
+      </span>
+    </div>
+    <div id="clock" class="clock" aria-label="الساعة الآن">--:--:--</div>
+    <div id="verseStrip" class="verse" aria-live="off"></div>
+  </section>
+
+  <section class="next card" aria-label="الصلاة القادمة">
+    <div class="next-title">الصلاة القادمة: <strong id="nextName">—</strong> <span id="nextAt" class="next-at"></span></div>
+    <div class="countdowns">
+      <div class="cd"><span class="cd-label">المتبقي للأذان</span><span id="cdAdhan" class="cd-value">--:--:--</span></div>
+      <div class="cd"><span class="cd-label">المتبقي للإقامة</span><span id="cdIqama" class="cd-value">--:--:--</span></div>
+    </div>
+  </section>
+
+  <section class="table-card card">
+    <div class="date-nav">
+      <button id="prevDay" aria-label="اليوم السابق">‹ السابق</button>
+      <input type="date" id="datePicker" aria-label="اختيار التاريخ">
+      <button id="todayBtn">اليوم</button>
+      <button id="nextDay" aria-label="اليوم التالي">التالي ›</button>
+    </div>
+    <table class="prayer-table">
+      <thead><tr><th>الصلاة</th><th>الأذان</th><th>الإقامة</th></tr></thead>
+      <tbody id="prayerRows"></tbody>
+    </table>
+    <div class="table-note">اضغط «الفجر» لتشغيل سورة البقرة، و«المغرب» لتشغيل سورة يس</div>
+  </section>
+
+  <section class="strips">
+    <div id="weatherStrip" class="strip card">🌤️ الطقس: جارٍ التحميل…</div>
+    <div id="qiblaStrip" class="strip card">
+      <span class="compass" aria-hidden="true"><span id="compassNeedle" class="needle">⬆</span></span>
+      <span id="qiblaText">اتجاه القبلة: —</span>
+    </div>
+  </section>
+</main>
+
+<footer id="designerFooter">تصميم: عبدالله أحمد الشحي</footer>
+
+<div id="installBar" class="install-bar" hidden>
+  <span id="installBarText">ثبّت التطبيق ليظهر بأيقونة على شاشتك</span>
+  <button id="installBarBtn">تثبيت التطبيق</button>
+  <button id="installBarClose" aria-label="إغلاق">✕</button>
+</div>
+
+<div id="updateBar" class="update-bar" hidden>
+  <span>يتوفر تحديث جديد للتطبيق</span>
+  <button id="updateBtn">تحديث الآن</button>
+  <button id="updateClose" aria-label="لاحقًا">✕</button>
+</div>
+
+<div id="audioBar" class="audio-bar" hidden>
+  <span id="audioLabel">🎧 التلاوة</span>
+  <button id="audioStop">⏹ إيقاف التلاوة</button>
+</div>
+<audio id="player" preload="none"></audio>
+
+<div id="panelOverlay" class="panel-overlay" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <div class="panel-head">
+      <h2 id="panelTitle">—</h2>
+      <button id="panelClose" class="icon-btn" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="panelBody" class="panel-body"></div>
+  </div>
+</div>
+
+<div id="special" class="special" hidden>
+  <button id="specialClose" class="icon-btn special-close" aria-label="إغلاق الشاشة">✕</button>
+  <div id="specialBody" class="special-body"></div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="calc.js"></script>
+<script src="cities.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
