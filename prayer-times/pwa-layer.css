@@ -1,0 +1,11 @@
+/* Install / TV layer around عبدالله's original platform. Does not restyle the original. */
+#pwaBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;display:flex;gap:8px;align-items:center;max-width:min(94vw,560px);padding:10px 12px;border:1px solid #c9a227;border-radius:14px;background:rgba(26,2,4,.94);color:#fbe5ae;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.55);direction:rtl}
+#pwaBar[hidden]{display:none}
+#pwaBar .pwaTxt{line-height:1.45}
+#pwaBar button{cursor:pointer;border:1px solid #c9a227;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306;white-space:nowrap}
+#pwaBar button.pwaX{background:transparent;color:#fbe5ae;padding:8px 10px}
+body.tv-mode{cursor:none}
+body.tv-mode.cursor-on{cursor:auto}
+body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;border-radius:6px}
+:focus-visible{outline:3px solid #f0c94f;outline-offset:2px}
+@media print{#pwaBar{display:none!important}}
