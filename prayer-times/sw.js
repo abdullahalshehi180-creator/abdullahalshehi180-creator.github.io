@@ -1,6 +1,6 @@
 /* مواقيت الصلاة — original platform, installable.
    Bump CACHE on every publish so installed copies update on the same link/icon. */
-var CACHE = "prayer-times-original-v2.0.2";
+var CACHE = "prayer-times-original-v2.0.3";
 var SHELL = [
   "./",
   "./index.html",
@@ -29,6 +29,38 @@ self.addEventListener("activate", function (event) {
 
 self.addEventListener("message", function (event) {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+/* Adhan/iqama notifications (timers + TimestampTrigger from the page):
+   tapping one focuses the installed app, or opens it. */
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var target = new URL("./", self.registration.scope).href;
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].url.indexOf(self.registration.scope) === 0 && "focus" in list[i])
+          return list[i].focus();
+      }
+      return clients.openWindow(target);
+    })
+  );
+});
+
+/* Future Web Push phase (needed for closed-app delivery on iPhone):
+   a push server would send {title, body, tag} JSON here. */
+self.addEventListener("push", function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {}
+  event.waitUntil(self.registration.showNotification(data.title || "مواقيت الصلاة", {
+    body: data.body || "",
+    tag: data.tag || "pt-push",
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png",
+    dir: "rtl", lang: "ar",
+    vibrate: [300, 150, 300],
+    data: { url: "./" }
+  }));
 });
 
 self.addEventListener("fetch", function (event) {
