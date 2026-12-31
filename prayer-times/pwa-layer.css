@@ -9,3 +9,70 @@ body.tv-mode.cursor-on{cursor:auto}
 body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;border-radius:6px}
 :focus-visible{outline:3px solid #f0c94f;outline-offset:2px}
 @media print{#pwaBar{display:none!important}}
+
+/* ===== Narrow phones (iPhone/Android portrait) only =====
+   The original composition uses relative offsets tuned for TV/landscape
+   (title, clock block, countdowns, weather row). On a narrow portrait
+   screen those offsets push texts into each other, and the transparent
+   menu floats over the main screen. Everything below is scoped to
+   max-width:600px portrait, so desktop/TV/landscape are untouched.
+   Sizes are in the original's design-canvas units (the app is scaled
+   to fit), matching the original stylesheet's own units. */
+@media (max-width:600px) and (orientation:portrait){
+  /* Neutralise the TV relative offsets that cause the overlaps. */
+  html body .top>.tl,html body .top>.tc,html body .top>.tr{top:0!important;left:0!important}
+  html body .top .ttl b,html body .top .ttl b.pnm{top:0!important;left:0!important}
+  html body .cds{top:0!important;margin-top:44px!important}
+  html body .row2{top:0!important;margin-top:128px!important}
+  html body .top .clk .phr{top:0!important}
+
+  /* Title / date / clock spacing: keep the original arrangement,
+     just give each line its own room. */
+  .top{padding:0 2%!important}
+  .ttl .pnm{margin-top:6px!important}
+  html body .top>.tc{margin-top:215px!important}
+  .top .ttl b,.top .ttl .pnm{font-size:56pt!important;line-height:1.35!important}
+  #app{padding-bottom:150px!important}
+  .top .dtl #wd,.top .dtl #dt,.top .dtl #hj{font-size:54pt!important;line-height:1.45!important}
+  .top .dtl .mini{font-size:30pt!important}
+
+  /* Verse/hadith strip: JS sets an inline fixed width/height;
+     let it wrap inside the screen instead of overflowing. */
+  #ph{width:auto!important;max-width:100%!important;height:auto!important;
+      min-height:0!important;max-height:none!important;white-space:normal!important;
+      line-height:1.55!important;padding:6px 18px!important}
+  #ph small{display:block;margin-top:4px}
+
+  /* Table: keep the ص/م suffixes off the screen edges. */
+  .tcard{padding:0 22px!important;box-sizing:border-box}
+  .dayh{white-space:normal!important}
+
+  /* Bottom stack: weather, then mosque name, then footer,
+     each on its own line with readable type. */
+  .sig{margin-top:40px!important;gap:14px!important}
+  html body .sig #mqw{margin:0 0 6px!important}
+  #wxc b,#wxc #wx,#wxc #wx *{font-size:34pt!important;line-height:1.5!important}
+  .sig .nmi,.sig .m3{font-size:26pt!important;line-height:1.5!important}
+
+  /* Menu: solid burgundy panel (the original's own earlier menu
+     colours) instead of transparent items over the main screen. */
+  #hmn{background:rgba(10,0,4,.62)!important}
+  #hmb{background:linear-gradient(180deg,#2a0a14,#12040a)!important;
+       border-left:3px solid #d8a93a!important;
+       box-shadow:-6px 0 24px rgba(0,0,0,.7)!important;
+       width:min(88vw,340px)!important}
+  #hmb button{background:rgba(255,255,255,.06)!important;
+              border:1px solid rgba(216,169,58,.45)!important}
+  #hmb .hx{background:#7b1c1c!important}
+
+  /* Dialogs never wider than the phone. */
+  dialog{width:94vw!important;max-width:94vw!important;box-sizing:border-box}
+
+  /* Install bar sits above the footer, clear of the home indicator. */
+  #pwaBar{bottom:calc(10px + env(safe-area-inset-bottom));max-width:94vw}
+}
+@media (max-width:380px) and (orientation:portrait){
+  .top .dtl #wd,.top .dtl #dt,.top .dtl #hj{font-size:48pt!important}
+  #wxc b,#wxc #wx,#wxc #wx *{font-size:31pt!important}
+  .sig .nmi,.sig .m3{font-size:24pt!important}
+}
