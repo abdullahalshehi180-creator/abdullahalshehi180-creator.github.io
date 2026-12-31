@@ -19,18 +19,32 @@ body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;borde
    Sizes are in the original's design-canvas units (the app is scaled
    to fit), matching the original stylesheet's own units. */
 @media (max-width:600px) and (orientation:portrait){
+  /* iPhone standalone (viewport-fit=cover + black-translucent) extends
+     under the status bar/notch, hiding the title and ☰ at the top edge.
+     --safe-top is a variable so tests can simulate the inset. */
+  :root{--safe-top:env(safe-area-inset-top,0px)}
+  /* #app is a scaled design canvas, so divide by the scale (--sc) to
+     shift the whole stage down by the real safe-area height. */
+  #app{padding-top:calc((var(--safe-top) + 18px)/max(var(--sc,1),.15))!important}
+  /* ☰ is fixed/unscaled: drop it below the notch, full tap target,
+     above the stage but below the menu overlay (z 260). */
+  #hbg{top:calc(var(--safe-top) + 6px)!important;right:6px!important;
+       width:52px!important;height:52px!important;z-index:240!important}
+  /* Menu panel items also start below the notch when open. */
+  #hmb{padding-top:calc(14px + var(--safe-top))!important}
+
   /* Neutralise the TV relative offsets that cause the overlaps. */
   html body .top>.tl,html body .top>.tc,html body .top>.tr{top:0!important;left:0!important}
   html body .top .ttl b,html body .top .ttl b.pnm{top:0!important;left:0!important}
   html body .cds{top:0!important;margin-top:44px!important}
-  html body .row2{top:0!important;margin-top:128px!important}
+  html body .row2{top:0!important;margin-top:96px!important} /* rebalanced for safe-area shift */
   html body .top .clk .phr{top:0!important}
 
   /* Title / date / clock spacing: keep the original arrangement,
      just give each line its own room. */
   .top{padding:0 2%!important}
   .ttl .pnm{margin-top:6px!important}
-  html body .top>.tc{margin-top:215px!important}
+  html body .top>.tc{margin-top:210px!important} /* rebalanced for safe-area shift */
   .top .ttl b,.top .ttl .pnm{font-size:56pt!important;line-height:1.35!important}
   #app{padding-bottom:150px!important}
   .top .dtl #wd,.top .dtl #dt,.top .dtl #hj{font-size:54pt!important;line-height:1.45!important}

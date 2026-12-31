@@ -1,6 +1,6 @@
 /* مواقيت الصلاة — original platform, installable.
    Bump CACHE on every publish so installed copies update on the same link/icon. */
-var CACHE = "prayer-times-original-v2.0.1";
+var CACHE = "prayer-times-original-v2.0.2";
 var SHELL = [
   "./",
   "./index.html",
