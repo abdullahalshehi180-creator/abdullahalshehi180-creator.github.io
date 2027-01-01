@@ -83,8 +83,11 @@
      Delivery: timers while the page lives (open or backgrounded) plus
      Notification Triggers (TimestampTrigger) where the browser supports
      them (Android Chrome), which fire even when the app is fully closed.
-     iPhone has no triggers: closed-app delivery there needs Web Push
-     from a server, which this layer does not provide. */
+     Closed-app delivery on every platform (iPhone/Android/Windows)
+     comes from Web Push via the Cloudflare Worker below: fill
+     PUSH_WORKER_URL after deploying it (dashboard paste, no secrets);
+     while empty, behaviour is exactly the local layer above. */
+  var PUSH_WORKER_URL = ""; /* e.g. "https://prayer-times-push.<subdomain>.workers.dev" */
   var notify = (function () {
     var PRAYERS = ["الفجر", "الشروق", "الضحى", "الظهر", "العصر", "المغرب", "العشاء"];
     var WANTED = [0, 3, 4, 5, 6]; /* Fajr, Dhuhr, Asr, Maghrib, Isha */
@@ -117,6 +120,10 @@
       btn.textContent = label;
       btn.className = cls;
       btn.setAttribute("aria-pressed", enabled() ? "true" : "false");
+      /* عبدالله: once activated the button disappears; it reappears
+         whenever notifications are off / not granted. Turning off is
+         still possible from the effects menu («إيقاف الإشعارات»). */
+      btn.hidden = enabled();
     }
 
     function digits(s) {
@@ -183,6 +190,88 @@
       if (window.__pwaReg) return Promise.resolve(window.__pwaReg);
       return navigator.serviceWorker.ready;
     }
+
+    /* ---------- Web Push (closed-app delivery via the Worker) ---------- */
+    var pushOK = !!PUSH_WORKER_URL && "PushManager" in window;
+    var vapidKeyCache = null;
+    function fetchVapidKey() {
+      if (vapidKeyCache) return Promise.resolve(vapidKeyCache);
+      return fetch(PUSH_WORKER_URL + "/vapid-public-key").then(function (r) {
+        if (!r.ok) throw new Error("vapid " + r.status);
+        return r.json();
+      }).then(function (j) {
+        var str = String(j.publicKey || "").replace(/-/g, "+").replace(/_/g, "/");
+        while (str.length % 4) str += "=";
+        var bin = atob(str), out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        vapidKeyCache = out;
+        return out;
+      });
+    }
+    /* Settings for the server: location from the platform's own limaLoc
+       storage, mosque/city from the page, iqama offsets derived from
+       today's table, timezone from the device. */
+    function pushSettings() {
+      var loc = {};
+      try { loc = JSON.parse(localStorage.getItem("limaLoc") || "{}"); } catch (e) {}
+      var rows = readSchedule() || [];
+      var keys = { 0: "Fajr", 3: "Dhuhr", 4: "Asr", 5: "Maghrib", 6: "Isha" };
+      var offsets = {};
+      rows.forEach(function (r) {
+        if (r.kind !== "iqama") return;
+        var adhan = rows.filter(function (x) { return x.i === r.i && x.kind === "adhan"; })[0];
+        if (adhan && keys[r.i]) offsets[keys[r.i]] = Math.max(0, r.min - adhan.min);
+      });
+      return {
+        lat: typeof loc.la === "number" ? loc.la : 26.0,
+        lon: typeof loc.lo === "number" ? loc.lo : 56.4,
+        city: (rows[0] && rows[0].city) || loc.n || "نيابة ليما",
+        mosque: (rows[0] && rows[0].mosque) || "",
+        timezone: loc.z || (Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Muscat"),
+        iqamaOffsets: offsets
+      };
+    }
+    var lastPushSig = "";
+    function pushSubscribe() {
+      if (!pushOK || !enabled()) return Promise.resolve(false);
+      return Promise.all([registration(), fetchVapidKey()]).then(function (parts) {
+        var reg = parts[0], key = parts[1];
+        return reg.pushManager.getSubscription().then(function (existing) {
+          return existing || reg.pushManager.subscribe({
+            userVisibleOnly: true, applicationServerKey: key
+          });
+        });
+      }).then(function (sub) {
+        var settings = pushSettings();
+        var sig = sub.endpoint + JSON.stringify(settings);
+        if (sig === lastPushSig) return true;
+        return fetch(PUSH_WORKER_URL + "/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subscription: sub.toJSON(), settings: settings })
+        }).then(function (res) {
+          if (res.ok) lastPushSig = sig;
+          return res.ok;
+        });
+      }).catch(function () { return false; }); /* Worker unreachable: local layer still works */
+    }
+    function pushUnsubscribe() {
+      lastPushSig = "";
+      if (!("PushManager" in window)) return Promise.resolve();
+      return registration().then(function (reg) {
+        return reg.pushManager.getSubscription();
+      }).then(function (sub) {
+        if (!sub) return;
+        var endpoint = sub.endpoint;
+        var done = sub.unsubscribe().catch(function () {});
+        if (!PUSH_WORKER_URL) return done;
+        return fetch(PUSH_WORKER_URL + "/unsubscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: endpoint })
+        }).catch(function () {}).then(function () { return done; });
+      }).catch(function () {});
+    }
     function clearAll() {
       timers.forEach(clearTimeout); timers = [];
       if (!supported) return Promise.resolve();
@@ -196,6 +285,7 @@
     function schedule() {
       paint();
       if (!enabled()) { lastEvents = []; return clearAll(); }
+      pushSubscribe(); /* resync subscription/settings with the Worker */
       var rows = readSchedule();
       if (!rows) return Promise.resolve(); /* keep previous schedule */
       var now = new Date();
@@ -238,6 +328,13 @@
       }).catch(function () {});
     }
 
+    function disable() {
+      try { localStorage.setItem("pwaNotify", "0"); } catch (e) {}
+      lastSig = "";
+      pushUnsubscribe();
+      schedule(); /* paint() makes the activation button reappear */
+      show("تم إيقاف إشعارات الأذان والإقامة.", "حسناً", "ios");
+    }
     btn.addEventListener("click", function () {
       if (!supported) {
         show(isIOS && !standalone
@@ -249,12 +346,7 @@
         show("الإشعارات محظورة لهذا التطبيق. فعّلها من إعدادات المتصفح أو الهاتف ثم عد واضغط الزر.", "حسناً", "ios");
         return;
       }
-      if (enabled()) {
-        try { localStorage.setItem("pwaNotify", "0"); } catch (e) {}
-        lastSig = ""; schedule();
-        show("تم إيقاف إشعارات الأذان والإقامة.", "حسناً", "ios");
-        return;
-      }
+      if (enabled()) { disable(); return; }
       Notification.requestPermission().then(function (perm) {
         if (perm === "granted") {
           try { localStorage.setItem("pwaNotify", "1"); } catch (e) {}
@@ -262,7 +354,7 @@
           schedule().then(function () {
             return registration().then(function (reg) {
               return reg.showNotification("تم تفعيل إشعارات الأذان والإقامة", {
-                body: triggersOK
+                body: (pushOK || triggersOK)
                   ? "ستصلك الإشعارات في وقتها حتى لو كان التطبيق مغلقاً."
                   : "ستصلك الإشعارات والتطبيق مفتوح أو في الخلفية.",
                 tag: "pt-welcome", icon: "icons/icon-192.png",
@@ -295,6 +387,8 @@
     setTimeout(schedule, 1500); /* let the platform render today's table */
     window.__pwaNotify = {
       schedule: schedule,
+      enabled: enabled,
+      disable: disable,
       events: function () { return lastEvents; },
       triggersSupported: triggersOK,
       parseTime: parseTime,
@@ -397,6 +491,7 @@
     ];
     var API = "https://api.alquran.cloud/v1";
     var HAPI = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/";
+    var HAPI_MIRROR = "https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/";
     function lsGet(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     function fetchJSON(url, cacheKey) {
@@ -404,7 +499,115 @@
       return fetch(url).then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
+      }).catch(function (err) {
+        /* jsDelivr refuses a few hadith-api files (package-size limit);
+           the same pinned edition is mirrored on raw.githubusercontent. */
+        if (url.indexOf(HAPI) !== 0) throw err;
+        return fetch(HAPI_MIRROR + url.slice(HAPI.length)).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        });
       }).then(function (d) { if (cacheKey) lsSet(cacheKey, d); return d; });
+    }
+    /* ----- offline library: full Quran + full hadith books -----
+       Precached in the background after the first online open into
+       Cache Storage (prayer-library-v1, kept across app updates), so
+       reading works with no internet. Audio/tafsir stay online. */
+    var QURAN_FULL_URL = API + "/quran/quran-uthmani";
+    var LIB_CACHE = "prayer-library-v1";
+    var libState = { done: 0, total: 0, running: false, complete: false };
+    var fullQuran = null;
+    function libraryURLs() {
+      var urls = [QURAN_FULL_URL];
+      HADITH_BOOKS.forEach(function (b) {
+        for (var i = 1; i <= b[2].length; i++)
+          urls.push(HAPI + b[0] + "/sections/" + i + ".min.json");
+      });
+      return urls;
+    }
+    function paintLibStatus() {
+      var el = panel.querySelector(".qoffline");
+      if (!el) return;
+      if (libState.complete)
+        el.textContent = "✓ نص القرآن الكريم وكتب الحديث كاملة محفوظة على الجهاز وتعمل بدون إنترنت.";
+      else if (libState.running)
+        el.textContent = "جارٍ حفظ القرآن وكتب الحديث على الجهاز للقراءة بدون إنترنت… " +
+          arNum(Math.round(100 * libState.done / Math.max(1, libState.total))) + "٪";
+      else if (libState.total)
+        el.textContent = "المحفوظ على الجهاز للقراءة بدون إنترنت: " +
+          arNum(libState.done) + " من " + arNum(libState.total) +
+          " — يكتمل الحفظ تلقائياً عند الاتصال بالإنترنت.";
+      else
+        el.textContent = "يُحفظ القرآن وكتب الحديث على الجهاز تلقائياً بعد أول فتح بالإنترنت، للقراءة بدون إنترنت.";
+    }
+    function precacheLibrary() {
+      if (libState.running || !("caches" in window))
+        return Promise.resolve(libState);
+      if (!navigator.onLine) {
+        var urls0 = libraryURLs(); libState.total = urls0.length;
+        return caches.open(LIB_CACHE).then(function (c) { return c.keys(); })
+          .then(function (keys) {
+            var have = {}; keys.forEach(function (k) { have[k.url] = 1; });
+            libState.done = urls0.filter(function (u) { return have[u]; }).length;
+            libState.complete = libState.done >= libState.total;
+            paintLibStatus(); return libState;
+          }).catch(function () { return libState; });
+      }
+      libState.running = true;
+      if (navigator.storage && navigator.storage.persist)
+        navigator.storage.persist().catch(function () {});
+      var urls = libraryURLs();
+      libState.total = urls.length;
+      return caches.open(LIB_CACHE).then(function (cache) {
+        return cache.keys().then(function (keys) {
+          var have = {};
+          keys.forEach(function (k) { have[k.url] = 1; });
+          var missing = urls.filter(function (u) { return !have[u]; });
+          libState.done = urls.length - missing.length;
+          paintLibStatus();
+          var idx = 0;
+          function worker() {
+            if (idx >= missing.length) return Promise.resolve();
+            var url = missing[idx++];
+            return fetch(url).then(function (r) {
+              if (r.ok) return r;
+              throw new Error("HTTP " + r.status);
+            }).catch(function (err) {
+              if (url.indexOf(HAPI) !== 0) throw err;
+              return fetch(HAPI_MIRROR + url.slice(HAPI.length)).then(function (r2) {
+                if (!r2.ok) throw new Error("HTTP " + r2.status);
+                return cache.put(url, r2.clone()).then(function () { return r2; });
+              });
+            }).then(function () { libState.done++; })
+              .catch(function () { /* retry on next open */ })
+              .then(function () { paintLibStatus(); return worker(); });
+          }
+          var pool = [];
+          for (var i = 0; i < 6; i++) pool.push(worker());
+          return Promise.all(pool);
+        });
+      }).then(function () {
+        libState.running = false;
+        libState.complete = libState.done >= libState.total;
+        paintLibStatus();
+        return libState;
+      }).catch(function () {
+        libState.running = false; paintLibStatus(); return libState;
+      });
+    }
+    function surahFromFullText(n) {
+      function pick(d) {
+        var s = d && d.data && d.data.surahs && d.data.surahs[n - 1];
+        return s ? { data: s } : null;
+      }
+      if (fullQuran) return Promise.resolve(pick(fullQuran));
+      if (!("caches" in window)) return Promise.resolve(null);
+      return caches.open(LIB_CACHE).then(function (c) {
+        return c.match(QURAN_FULL_URL);
+      }).then(function (hit) {
+        if (!hit) return null;
+        return hit.json().then(function (d) { fullQuran = d; return pick(d); });
+      }).catch(function () { return null; });
     }
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -436,7 +639,8 @@
       '</div>' +
       '<div class="qbody"></div>' +
       '<div class="qfoot">المصادر من مراجع أهل السنة والجماعة: نص المصحف بالرسم العثماني (مجمع الملك فهد / Tanzil عبر AlQuran Cloud)، التفسير الميسر والسعدي وابن كثير عبر Quran.com، التلاوات من mp3quran.net وIslamic Network وarchive.org (حسام الدين عبادي)، الحديث من hadith-api، وروابط الكتب من sunnah.com والدرر السنية وإسلام ويب. ' +
-      'النصوص المقروءة تُحفظ على الجهاز لإعادة قراءتها دون نت، والتلاوة الصوتية تحتاج إنترنت.</div>';
+      'التلاوة الصوتية والتفسير يحتاجان إنترنت.</div>' +
+      '<div class="qoffline"></div>';
     document.body.appendChild(panel);
     var body = panel.querySelector(".qbody");
     var audio = new Audio();
@@ -529,11 +733,15 @@
       });
       body.innerHTML = html + "</div>";
       body.querySelector(".qsearch").addEventListener("input", function (e) {
-        var q = e.target.value.trim();
+        var norm = function (t) {
+          return t.replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "")
+                  .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+        };
+        var q = norm(e.target.value.trim());
         body.querySelectorAll(".qsurah").forEach(function (el) {
           var n = +el.getAttribute("data-surah");
-          var show = !q || String(n) === q || SURAHS[n - 1][0].indexOf(q) !== -1 ||
-            ("سورة " + SURAHS[n - 1][0]).indexOf(q) !== -1;
+          var show = !q || String(n) === q ||
+            norm(SURAHS[n - 1][0]).indexOf(q) !== -1;
           el.style.display = show ? "" : "none";
         });
       });
@@ -546,7 +754,9 @@
     function openSurah(n, gotoAyah) {
       state.surah = n;
       body.innerHTML = '<div class="qload">جارٍ تحميل سورة ' + esc(SURAHS[n - 1][0]) + "…</div>";
-      fetchJSON(API + "/surah/" + n + "/quran-uthmani", "qSurah" + n).then(function (d) {
+      surahFromFullText(n).then(function (full) {
+        return full || fetchJSON(API + "/surah/" + n + "/quran-uthmani", "qSurah" + n);
+      }).then(function (d) {
         var data = d.data;
         state.ayahs = data.ayahs;
         state.globalStart = data.ayahs[0].number;
@@ -567,8 +777,8 @@
           '<div class="qtext" style="font-size:' + state.font + 'px">';
         data.ayahs.forEach(function (a, i) {
           var text = a.text.replace(/^\ufeff/, "");
-          if (i === 0 && n !== 1) /* strip embedded basmala, shown as heading */
-            text = text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\s*/, "");
+          if (i === 0 && n !== 1 && n !== 9) /* strip embedded basmala, shown as heading */
+            text = text.replace(/^بِسْمِ\s+\S+\s+\S+\s+\S+\s+/, "");
           html += '<span class="qayah" data-ayah="' + i + '" tabindex="0" role="button" ' +
             'title="اضغط للاستماع — واضغط مطولاً أو زر التفسير للتفسير">' + esc(text) +
             ' <span class="qayahnum">﴿' + arNum(a.numberInSurah) + "﴾</span></span> " +
@@ -659,7 +869,10 @@
             "qTafsir" + state.tafsir + ":" + s + ":" + a);
         }
         Promise.all([
-          fetchJSON(API + "/ayah/" + s + ":" + a + "/quran-uthmani", "qAyah" + s + ":" + a),
+          surahFromFullText(s).then(function (full) {
+            return full ? { data: full.data.ayahs[a - 1] }
+              : fetchJSON(API + "/ayah/" + s + ":" + a + "/quran-uthmani", "qAyah" + s + ":" + a);
+          }),
           tafsirPromise
         ]).then(function (res) {
           var tname = TAFSIRS.filter(function (t) { return t[0] === state.tafsir; })[0][1];
@@ -798,6 +1011,7 @@
     });
     function open() {
       panel.hidden = false; panel.classList.add("open");
+      paintLibStatus(); precacheLibrary();
       switchTab("quran"); showSurahList();
       var first = panel.querySelector(".qtabs button");
       if (first) first.focus();
@@ -815,11 +1029,216 @@
     window.__pwaQuran = {
       open: open, close: close, openSurah: openSurah, showTafsir: showTafsir,
       showHadithBooks: showHadithBooks, openHadithSection: openHadithSection,
-      reciters: RECITERS, surahs: SURAHS, state: state, audioURL: audioURL
+      reciters: RECITERS, surahs: SURAHS, state: state, audioURL: audioURL,
+      precacheLibrary: precacheLibrary, libState: libState,
+      libraryURLs: libraryURLs
     };
+    /* First online open: save the whole library in the background. */
+    setTimeout(function () { precacheLibrary(); }, 4000);
+    window.addEventListener("online", function () { precacheLibrary(); });
     return { open: open, close: close };
   })();
 
+
+
+  /* ---------- seasonal falling effects (leaves / snow / rain / flowers) ----------
+     Decorative canvas overlay above the theme background, below panels and
+     buttons. Choice persists; "auto" follows the season. Shapes are drawn,
+     no emoji sprites. Respects prefers-reduced-motion. */
+  var effects = (function () {
+    var KEY = "pwaEffect";
+    var MODES = [
+      ["off", "بدون مؤثرات"],
+      ["leaves", "🍂 تساقط أوراق الشجر"],
+      ["snow", "❄️ تساقط الثلوج"],
+      ["rain", "🌧️ الأمطار"],
+      ["flowers", "🌸 تساقط الزهور"],
+      ["auto", "تلقائي حسب الفصل"]
+    ];
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function stored() {
+      try { return localStorage.getItem(KEY) || "auto"; } catch (e) { return "auto"; }
+    }
+    function resolve(mode) {
+      if (mode !== "auto") return mode;
+      var m = new Date().getMonth(); /* 0=Jan */
+      if (m === 11 || m <= 1) return "snow";        /* Dec-Feb */
+      if (m >= 2 && m <= 4) return "flowers";       /* Mar-May */
+      if (m >= 5 && m <= 7) return "rain";          /* Jun-Aug */
+      return "leaves";                              /* Sep-Nov */
+    }
+    var choice = stored(), active = reduced ? "off" : resolve(choice);
+
+    var canvas = document.createElement("canvas");
+    canvas.id = "pwaFx"; canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    var W = 0, H = 0, parts = [], raf = 0, last = 0, running = false;
+
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.id = "pwaFxBtn";
+    btn.textContent = "🍂 المؤثرات";
+    btn.setAttribute("aria-haspopup", "true");
+    document.body.appendChild(btn);
+    var picker = document.createElement("div");
+    picker.id = "pwaFxPicker"; picker.hidden = true;
+    picker.setAttribute("role", "menu");
+    picker.setAttribute("aria-label", "مؤثرات التساقط");
+    MODES.forEach(function (m) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = m[1]; b.dataset.mode = m[0];
+      b.setAttribute("role", "menuitemradio");
+      b.addEventListener("click", function () { set(m[0]); picker.hidden = true; });
+      picker.appendChild(b);
+    });
+    /* Turning notifications off lives here now that the activation
+       button hides itself once enabled. */
+    var notifyOff = document.createElement("button");
+    notifyOff.type = "button"; notifyOff.id = "pwaNotifyOff";
+    notifyOff.textContent = "🔕 إيقاف الإشعارات";
+    notifyOff.addEventListener("click", function () {
+      picker.hidden = true;
+      if (window.__pwaNotify) window.__pwaNotify.disable();
+    });
+    picker.appendChild(notifyOff);
+    document.body.appendChild(picker);
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation(); paintPicker(); picker.hidden = !picker.hidden;
+    });
+    document.addEventListener("click", function (e) {
+      if (!picker.hidden && !picker.contains(e.target)) picker.hidden = true;
+    });
+    function paintPicker() {
+      notifyOff.hidden = !(window.__pwaNotify && window.__pwaNotify.enabled());
+      Array.prototype.forEach.call(picker.children, function (b) {
+        if (!b.dataset.mode) return;
+        var on = b.dataset.mode === choice;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+    }
+
+    function count() {
+      var base = active === "rain" ? 90 : 55;
+      var scaled = Math.round(base * Math.min(2, Math.max(.6, W / 700)));
+      return Math.min(W < 600 ? 60 : 120, scaled);
+    }
+    function spawn(p, anywhere) {
+      p.x = Math.random() * W;
+      p.y = anywhere ? Math.random() * H : -30 - Math.random() * 60;
+      p.s = .6 + Math.random() * .9;               /* size factor */
+      p.rot = Math.random() * Math.PI * 2;
+      p.vr = (Math.random() - .5) * 1.6;           /* rotation /s */
+      p.phase = Math.random() * Math.PI * 2;
+      p.sway = 14 + Math.random() * 26;            /* sway amplitude px */
+      p.hue = Math.random();
+      if (active === "rain") { p.vy = 620 + Math.random() * 380; p.vx = -70 - Math.random() * 40; }
+      else if (active === "snow") { p.vy = 34 + Math.random() * 46; p.vx = 0; }
+      else { p.vy = 30 + Math.random() * 42; p.vx = -8 + Math.random() * 16; }
+      return p;
+    }
+    function resize() {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + "px"; canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = count();
+      while (parts.length < n) parts.push(spawn({}, true));
+      parts.length = n;
+    }
+    var LEAF = ["#d2691e", "#c98a2d", "#a0522d", "#b8860b", "#8fbc5a", "#cd7f32"];
+    var PETAL = ["#f7c8d8", "#f2a7c3", "#fce4ec", "#f8bbd0", "#fff0f5"];
+    function drawLeaf(p) {
+      var s = 11 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = .82; ctx.fillStyle = LEAF[(p.hue * LEAF.length) | 0];
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.bezierCurveTo(s * .9, -s * .4, s * .7, s * .7, 0, s);
+      ctx.bezierCurveTo(-s * .7, s * .7, -s * .9, -s * .4, 0, -s);
+      ctx.fill();
+      ctx.globalAlpha = .5; ctx.strokeStyle = "#6b3a12"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(0, s * 1.15); ctx.stroke();
+      ctx.restore();
+    }
+    function drawPetal(p) {
+      var s = 9 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = .88; ctx.fillStyle = PETAL[(p.hue * PETAL.length) | 0];
+      for (var i = 0; i < 5; i++) {
+        ctx.save(); ctx.rotate(i * Math.PI * 2 / 5);
+        ctx.beginPath();
+        ctx.ellipse(0, -s * .62, s * .42, s * .68, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.restore();
+      }
+      ctx.globalAlpha = .95; ctx.fillStyle = "#f0c94f";
+      ctx.beginPath(); ctx.arc(0, 0, s * .3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    function drawSnow(p) {
+      ctx.save(); ctx.globalAlpha = .55 + p.s * .35; ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.6 + 2.6 * p.s, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    function drawRain(p) {
+      ctx.save(); ctx.globalAlpha = .38; ctx.strokeStyle = "#bcd8f5";
+      ctx.lineWidth = 1.3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); ctx.stroke();
+      ctx.restore();
+    }
+    var DRAW = { leaves: drawLeaf, flowers: drawPetal, snow: drawSnow, rain: drawRain };
+    function frame(t) {
+      if (!running) return;
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+      ctx.clearRect(0, 0, W, H);
+      var draw = DRAW[active]; if (!draw) return;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.y += p.vy * dt;
+        p.x += p.vx * dt + Math.sin(t / 900 + p.phase) * p.sway * dt * (active === "rain" ? .08 : 1);
+        p.rot += p.vr * dt;
+        if (p.y > H + 34) spawn(p, false);
+        if (p.x < -40) p.x = W + 30; else if (p.x > W + 40) p.x = -30;
+        draw(p);
+      }
+    }
+    function start() {
+      if (running || active === "off" || document.hidden) return;
+      running = true; last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0; ctx.clearRect(0, 0, W, H);
+    }
+    function set(mode) {
+      choice = mode;
+      try { localStorage.setItem(KEY, mode); } catch (e) {}
+      active = reduced ? "off" : resolve(mode);
+      parts = []; resize(); paintPicker();
+      if (active === "off") stop(); else { stop(); start(); }
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stop(); else start();
+    });
+    var rzTimer = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rzTimer); rzTimer = setTimeout(resize, 150);
+    });
+    resize(); paintPicker(); start();
+    window.__pwaFx = {
+      set: set,
+      state: function () {
+        return { choice: choice, active: active, particles: parts.length,
+                 running: running, reduced: reduced };
+      }
+    };
+    return { set: set };
+  })();
 
   /* ---------- TV remote: D-pad spatial navigation + Back ---------- */
   if (!isTV) return;

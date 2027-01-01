@@ -1,6 +1,9 @@
 /* مواقيت الصلاة — original platform, installable.
-   Bump CACHE on every publish so installed copies update on the same link/icon. */
-var CACHE = "prayer-times-original-v2.0.5";
+   Bump CACHE on every publish so installed copies update on the same link/icon.
+   LIB_CACHE holds the full Quran text + full hadith books for offline
+   reading; it is deliberately NOT deleted on update. */
+var CACHE = "prayer-times-original-v2.0.8";
+var LIB_CACHE = "prayer-library-v1";
 var SHELL = [
   "./",
   "./index.html",
@@ -15,13 +18,15 @@ var SHELL = [
 
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
-  /* No skipWaiting: the page offers an update notice and the user chooses. */
+  /* No skipWaiting: the page offers an update notice and the user chooses.
+     The offline library is precached by the page in the background after
+     first online open, so a slow library download never blocks updates. */
 });
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LIB_CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
@@ -47,8 +52,8 @@ self.addEventListener("notificationclick", function (event) {
   );
 });
 
-/* Future Web Push phase (needed for closed-app delivery on iPhone):
-   a push server would send {title, body, tag} JSON here. */
+/* Web Push (closed-app delivery on iPhone/Android/Windows via the
+   Cloudflare Worker): payload {title, body, tag, url} JSON. */
 self.addEventListener("push", function (event) {
   var data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {}
@@ -59,9 +64,93 @@ self.addEventListener("push", function (event) {
     badge: "icons/icon-192.png",
     dir: "rtl", lang: "ar",
     vibrate: [300, 150, 300],
-    data: { url: "./" }
+    data: { url: data.url || "./" }
   }));
 });
+
+/* ---------- offline prayer times ----------
+   Online, Aladhan (method=3) stays primary. When the network/API fails,
+   the same calendar request is answered with a local astronomical
+   calculation (Muslim World League angles: Fajr 18°, Isha 17°, Asr
+   shadow factor 1), so his table, countdowns and notification
+   scheduling keep working and advance day by day with no internet.
+   Verified against Aladhan for نيابة ليما within 1 minute. */
+function tzOffsetHours(zone, y, mo, d) {
+  if (!zone) return null;
+  try {
+    var s = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone, timeZoneName: "shortOffset"
+    }).formatToParts(new Date(Date.UTC(y, mo, d, 9)))
+      .filter(function (p) { return p.type === "timeZoneName"; })[0].value;
+    var m = s.match(/GMT([+-])(\d+)(?::(\d+))?/);
+    return m ? (m[1] === "-" ? -1 : 1) * (+m[2] + (+(m[3] || 0)) / 60) : null;
+  } catch (e) { return null; }
+}
+function localTimes(y, mo, d, lat, lng, tz) {
+  var R = Math.PI / 180;
+  var dd = (Date.UTC(y, mo, d, 12) - Date.UTC(2000, 0, 1, 12)) / 864e5;
+  var g = (357.529 + 0.98560028 * dd) * R, q = 280.459 + 0.98564736 * dd;
+  var L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R;
+  var e = (23.439 - 4e-7 * dd) * R;
+  var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / R / 15;
+  var D = Math.asin(Math.sin(e) * Math.sin(L));
+  var eq = q / 15 - ra; eq = ((eq + 12) % 24 + 24) % 24 - 12;
+  var noon = 12 + tz - lng / 15 - eq, p = lat * R;
+  function H(a) {
+    var c = (Math.sin(a * R) - Math.sin(p) * Math.sin(D)) /
+            (Math.cos(p) * Math.cos(D));
+    return Math.acos(Math.max(-1, Math.min(1, c))) / R / 15;
+  }
+  var A = Math.atan(1 / (1 + Math.tan(Math.abs(p - D))));
+  var ha = Math.acos(Math.max(-1, Math.min(1,
+    (Math.sin(A) - Math.sin(p) * Math.sin(D)) /
+    (Math.cos(p) * Math.cos(D))))) / R / 15;
+  var fj = noon - H(-18), sr = noon - H(-0.833), ss = noon + H(-0.833),
+      is = noon + H(-17);
+  if (!isFinite(fj)) fj = sr - 1.5;
+  if (!isFinite(is)) is = ss + 1.5;
+  return [fj, sr, noon, noon + ha, ss, is].map(function (h) { return h * 60; });
+}
+function fmtMin(m) {
+  m = ((Math.round(m) % 1440) + 1440) % 1440;
+  var h = Math.floor(m / 60), mm = m % 60;
+  return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm;
+}
+function syntheticAladhan(url) {
+  var cal = url.pathname.match(/\/v1\/calendar\/(\d+)\/(\d+)/);
+  var tim = url.pathname.match(/\/v1\/timings\/(\d+)-(\d+)-(\d+)/);
+  var lat = parseFloat(url.searchParams.get("latitude"));
+  var lng = parseFloat(url.searchParams.get("longitude"));
+  if (!isFinite(lat)) lat = 26.0;
+  if (!isFinite(lng)) lng = 56.4;
+  var zone = url.searchParams.get("timezonestring") || "";
+  function day(y, mo, d) {
+    var tz = tzOffsetHours(zone, y, mo, d);
+    if (tz === null) tz = Math.round(lng / 15);
+    var t = localTimes(y, mo, d, lat, lng, tz);
+    return { timings: {
+      Fajr: fmtMin(t[0]), Sunrise: fmtMin(t[1]), Dhuhr: fmtMin(t[2]),
+      Asr: fmtMin(t[3]), Sunset: fmtMin(t[4]), Maghrib: fmtMin(t[4]),
+      Isha: fmtMin(t[5]), Imsak: fmtMin(t[0] - 10)
+    }, date: { gregorian: { day: String(d), month: { number: mo + 1 }, year: String(y) } },
+      meta: { latitude: lat, longitude: lng, timezone: zone, method: { id: 3 }, offlineLocal: true } };
+  }
+  var body;
+  if (cal) {
+    var y = +cal[1], mo = +cal[2] - 1;
+    var days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    var arr = [];
+    for (var d = 1; d <= days; d++) arr.push(day(y, mo, d));
+    body = { code: 200, status: "OK", data: arr };
+  } else if (tim) {
+    body = { code: 200, status: "OK", data: day(+tim[3], +tim[2] - 1, +tim[1]) };
+  } else {
+    return null;
+  }
+  return new Response(JSON.stringify(body), {
+    status: 200, headers: { "Content-Type": "application/json" }
+  });
+}
 
 self.addEventListener("fetch", function (event) {
   var req = event.request;
@@ -76,6 +165,26 @@ self.addEventListener("fetch", function (event) {
         caches.open(CACHE).then(function (c) { c.put("./index.html", copy); });
         return res;
       }).catch(function () { return caches.match("./index.html"); })
+    );
+    return;
+  }
+
+  /* App shell files (layer JS/CSS, manifest): cache-first so the whole
+     platform, Quran button included, opens with no internet. Updates
+     arrive via the new service worker's precache + update notice. */
+  if (url.origin === self.location.origin &&
+      /\/(pwa-layer\.js|pwa-layer\.css|manifest\.webmanifest|index\.html)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.match(req, { ignoreSearch: true }).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) {
+          if (res.ok) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          }
+          return res;
+        });
+      })
     );
     return;
   }
@@ -98,27 +207,66 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  /* Quran library data (AlQuran Cloud text/tafsir, hadith-api sections):
-     stale-while-revalidate so rereading works offline. Audio streams
-     from cdn.islamic.network are not cached. */
-  if (url.hostname === "api.alquran.cloud" || url.hostname === "api.quran.com" ||
-      (url.hostname === "cdn.jsdelivr.net" && url.pathname.indexOf("hadith-api") !== -1)) {
+  /* Prayer times API: online primary; local astronomical fallback offline. */
+  if (url.hostname === "api.aladhan.com") {
     event.respondWith(
-      caches.match(req).then(function (hit) {
-        var net = fetch(req).then(function (res) {
-          if (res.ok) {
-            var copy = res.clone();
-            caches.open(CACHE).then(function (c) { c.put(req, copy); });
-          }
-          return res;
-        }).catch(function () { return hit; });
-        return hit || net;
+      fetch(req).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res;
+      }).catch(function () {
+        return syntheticAladhan(url) || Response.error();
       })
     );
     return;
   }
 
-  /* Google Fonts: stale-while-revalidate. Prayer/weather/geocoding APIs: network only. */
+  /* Offline library (full Quran text + full hadith books, pinned static
+     editions): cache-first in LIB_CACHE, filled by the page's background
+     precache and by any online read. Audio streams are not cached. */
+  var isLibrary =
+    (url.hostname === "api.alquran.cloud" &&
+      url.pathname === "/v1/quran/quran-uthmani") ||
+    (url.hostname === "cdn.jsdelivr.net" &&
+      url.pathname.indexOf("hadith-api") !== -1) ||
+    (url.hostname === "raw.githubusercontent.com" &&
+      url.pathname.indexOf("hadith-api") !== -1);
+  if (isLibrary) {
+    event.respondWith(
+      caches.open(LIB_CACHE).then(function (c) {
+        return c.match(req).then(function (hit) {
+          if (hit) return hit;
+          return fetch(req).then(function (res) {
+            if (!res.ok) return res;
+            var copy = res.clone();
+            return c.put(req, copy).then(function () { return res; });
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  /* Other Quran/tafsir data: stale-while-revalidate in LIB_CACHE so
+     rereading works offline and survives app updates. */
+  if (url.hostname === "api.alquran.cloud" || url.hostname === "api.quran.com") {
+    event.respondWith(
+      caches.open(LIB_CACHE).then(function (c) {
+        return c.match(req).then(function (hit) {
+          var net = fetch(req).then(function (res) {
+            if (res.ok) {
+              var copy = res.clone();
+              c.put(req, copy);
+            }
+            return res;
+          }).catch(function () { return hit; });
+          return hit || net;
+        });
+      })
+    );
+    return;
+  }
+
+  /* Google Fonts: stale-while-revalidate. Weather/geocoding APIs: network only. */
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
     event.respondWith(
       caches.match(req).then(function (hit) {
