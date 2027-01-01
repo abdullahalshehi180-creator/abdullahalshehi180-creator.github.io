@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.31";
+  var PWA_VERSION = "v2.0.32";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -1784,11 +1784,12 @@
     row.appendChild(mushaf);
     row.appendChild(themes);
     tcard.appendChild(row);
-    /* Weather strip now toggles only the effects button. */
+    /* عبدالله: icons row NOT always visible — weather strip tap
+       shows it (with the effects button), tap again hides it. */
     var wx = document.getElementById("wxc");
     if (wx) {
-      wx.setAttribute("aria-controls", "pwaFxBtn");
-      wx.title = "إظهار / إخفاء المؤثرات";
+      wx.setAttribute("aria-controls", "pwaBelowTable pwaFxBtn");
+      wx.title = "إظهار / إخفاء القرآن الكريم ومصحف القراءة والثيمات والمؤثرات";
     }
   })();
 

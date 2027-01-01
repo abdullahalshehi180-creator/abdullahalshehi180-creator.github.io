@@ -870,3 +870,15 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
 #qlib .qayahnum,#rmushaf .qayahnum{width:1.47em;height:1.47em;min-width:1.47em}
 #qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{
  width:2.05em;height:2.05em;min-width:2.05em}
+
+/* ===== Icons row show/hide (v2.0.32) =====
+   عبدالله: icons below the table must NOT be always visible —
+   same original way: hidden by default, tap the weather strip
+   to show, tap again to hide. Space stays reserved so nothing
+   jumps; smooth fade/slide like the original buttons. */
+#pwaBelowTable{opacity:0;visibility:hidden;pointer-events:none;
+ transform:translateY(10px);
+ transition:opacity .25s ease,transform .25s ease,visibility .25s}
+body.pwa-tools-on #pwaBelowTable{opacity:1;visibility:visible;
+ pointer-events:auto;transform:none}
+@media (prefers-reduced-motion:reduce){#pwaBelowTable{transition:none}}
