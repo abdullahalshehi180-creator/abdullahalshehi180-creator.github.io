@@ -672,6 +672,7 @@
     panel.innerHTML =
       '<div class="qhead">' +
         '<div class="qtitle">📖 القرآن الكريم والمكتبة الإسلامية</div>' +
+        '<button type="button" class="qtheme" aria-label="خلفية القراءة">🌙 داكن</button>' +
         '<button type="button" class="qx" aria-label="إغلاق">✕ إغلاق</button>' +
       '</div>' +
       '<div class="qtabs" role="tablist">' +
@@ -686,6 +687,18 @@
       '<div class="qoffline"></div>';
     document.body.appendChild(panel);
     var body = panel.querySelector(".qbody");
+    /* Reading background: light mushaf paper by default, toggle dark. */
+    var themeBtn = panel.querySelector(".qtheme");
+    function applyReadTheme(dark) {
+      panel.classList.toggle("qdark", !!dark);
+      themeBtn.textContent = dark ? "☀️ فاتح" : "🌙 داكن";
+    }
+    applyReadTheme(lsGet("qReadTheme") === "dark");
+    themeBtn.addEventListener("click", function () {
+      var dark = !panel.classList.contains("qdark");
+      applyReadTheme(dark);
+      lsSet("qReadTheme", dark ? "dark" : "light");
+    });
     var audio = new Audio();
     audio.preload = "auto";
     var state = {

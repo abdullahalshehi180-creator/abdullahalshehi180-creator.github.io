@@ -281,3 +281,46 @@ body[data-pwa-cyl="pink"]{--cy0:#2e0418;--cy1:#7d1250;--cy2:#b8307d;--cy3:#f29ac
 #hmb .pwaCylGrid button{width:auto!important;flex:1 1 42%;margin:0!important;padding:9px 10px!important;justify-content:flex-start!important;gap:8px!important;border-radius:999px!important}
 #hmb .pwaCylGrid button .sw{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid #f6d365;box-shadow:inset 0 3px 5px rgba(255,255,255,.65),inset 0 -5px 7px rgba(0,0,0,.75),0 2px 5px rgba(0,0,0,.6)}
 #hmb .pwaCylGrid button.on{outline:3px solid #f0c94f!important;outline-offset:1px}
+
+/* ===== Reading surfaces: warm white mushaf paper, black text =====
+   Default light in ALL books (Quran/tafsir/hadith/books); panel
+   chrome stays burgundy/gold. Toggle adds .qdark to restore dark. */
+#qlib .qbody{background:linear-gradient(180deg,#fffdf5,#fdf6e3);color:#111}
+#qlib .qtext,#qlib .qbasmala{color:#000}
+#qlib .qtext{line-height:2.25}
+#qlib .qsurahhead{color:#5c0a1e}
+#qlib .qayah:hover{background:rgba(201,162,39,.18)}
+#qlib .qayah.playing{background:#f7e3a1;color:#000;box-shadow:inset 0 0 0 1px #c9a227}
+#qlib .qayahnum{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;padding:0 .18em;border:1.5px solid #b8860b;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d5,#f0c94f);color:#5c3a00;font-weight:800;vertical-align:middle}
+#qlib .qayahtext{color:#000;line-height:2.1}
+#qlib .qtafsirname{color:#5c0a1e;font-weight:800;font-size:18px}
+#qlib .qtafsirtext{color:#111;font-size:19px;line-height:2.05}
+#qlib .qhadith{background:#fffdf5;border:1px solid rgba(184,134,11,.55);box-shadow:0 2px 10px rgba(92,58,0,.10)}
+#qlib .qhmeta{color:#5c0a1e}
+#qlib .qhgrade{color:#6b4e00}
+#qlib .qhtext{color:#111;font-size:19px;line-height:2.05}
+#qlib .qbookname{color:#5c0a1e}
+#qlib .qhint{color:#4a3a10}
+#qlib .qload{color:#5c0a1e}
+#qlib .qerr{color:#a31212}
+#qlib .qnow{color:#5c0a1e}
+#qlib .qbtn,#qlib .qsel,#qlib .qsearch,#qlib .qtayah{background:#fff;border:1px solid rgba(184,134,11,.7);color:#111}
+#qlib .qbtn{background:linear-gradient(180deg,#fff6d5,#f7e3a1);color:#3d2400}
+#qlib .qsurah{background:#fffdf5;border:1px solid rgba(184,134,11,.5);color:#111;box-shadow:0 2px 8px rgba(92,58,0,.08)}
+#qlib .qsurah:hover{background:#fdf0c8}
+#qlib .qnum{border-color:#b8860b;background:radial-gradient(circle at 35% 30%,#fff6d5,#f0c94f);color:#5c3a00}
+#qlib .qsmeta{color:#5a4a1a}
+#qlib .qtheme{cursor:pointer;border:1px solid #c9a227;border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.06);color:#fbe5ae;font:inherit;font-weight:700;white-space:nowrap}
+/* Dark reading choice */
+#qlib.qdark .qbody{background:transparent;color:#fff8e7}
+#qlib.qdark .qtext,#qlib.qdark .qbasmala,#qlib.qdark .qayahtext{color:#fff}
+#qlib.qdark .qsurahhead,#qlib.qdark .qtafsirname,#qlib.qdark .qhmeta,#qlib.qdark .qbookname,#qlib.qdark .qnow{color:#f0c94f}
+#qlib.qdark .qtafsirtext,#qlib.qdark .qhtext{color:#fff8e7}
+#qlib.qdark .qhgrade,#qlib.qdark .qsmeta{color:rgba(251,229,174,.85)}
+#qlib.qdark .qhint{color:rgba(251,229,174,.85)}
+#qlib.qdark .qload{color:#fbe5ae}
+#qlib.qdark .qayah.playing{background:rgba(240,201,79,.32);color:#fff;box-shadow:none}
+#qlib.qdark .qhadith{background:rgba(255,255,255,.045);border-color:rgba(216,169,58,.4);box-shadow:none}
+#qlib.qdark .qbtn,#qlib.qdark .qsel,#qlib.qdark .qsearch,#qlib.qdark .qtayah{background:rgba(255,255,255,.07);color:#fff8e7;border-color:rgba(216,169,58,.6)}
+#qlib.qdark .qsurah{background:rgba(255,255,255,.05);color:#fff8e7;border-color:rgba(216,169,58,.45);box-shadow:none}
+#qlib.qdark .qsurah:hover{background:rgba(201,162,39,.16)}
