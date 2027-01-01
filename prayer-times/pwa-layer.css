@@ -632,3 +632,47 @@ html body .top .ttl,html body .top>.tl{
   background:transparent!important;background-color:transparent!important;
   border:none!important;outline:none!important;box-shadow:none!important;
   animation:none!important}
+
+/* ===== v2.0.26: logo raised, title backing nothing, luxurious date =====
+   عبدالله: «ارفع اللوجو قليلا عن مواقيت الصلاة حتى لا يظهر على
+   الاسم» + title «مش عاوز خلفية بيضة او شفافة واي حاجة بدون اي
+   حاجة» + «فخم التاريخ خلوه واضح مفخم». Logo stays centred; date
+   keeps its exact size, only pure white/black bold 900 auto per
+   theme with a strong shadow. No other change. */
+@media (max-width:600px) and (orientation:portrait){
+  html body .top>.lg{transform:translate(-50%,-80px)!important}
+}
+@media (min-width:601px){
+  html body .top>.lg{transform:translate(-50%,-14px) scale(.6)!important}
+}
+/* Absolutely nothing behind the title: no white, no box, no frame. */
+html body .top>.tl,html body .top .hdr,html body .top .ttl,
+html body .top .ttl b,html body .top .ttl b.pnm{
+  background:transparent!important;background-color:transparent!important;
+  background-image:none!important;border:none!important;outline:none!important;
+  box-shadow:none!important;animation:none!important}
+/* Date luxurious: pure white/black bold auto per theme, strong
+   shadow, same size (no font-size here). Selector outranks the
+   original per-element colour style (#fsx) which thinned the shadow. */
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dtl,
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dtl #wd,
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dtl #dt,
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dtl #hj{
+  color:var(--ac,#ffffff)!important;-webkit-text-fill-color:var(--ac,#ffffff)!important;
+  font-weight:900!important;background:transparent!important;
+  -webkit-text-stroke:.6px var(--ao,#000000)!important;paint-order:stroke fill!important;
+  text-shadow:0 2px 3px var(--ao,#000),0 0 6px var(--ao,#000),0 0 12px var(--ao,#000),0 0 24px var(--ao,#000)!important}
+
+/* Quran headings: vocalised Arabic titles must never clip letters.
+   عبدالله: «في القرآن العناوين مأكولة من الاحرف». Generous
+   line-height + vertical padding + visible overflow on every
+   heading/title in the panel; font sizes unchanged. */
+#qlib .qtitle,#qlib .qsname,#qlib .qsurahhead,#qlib .qbasmala,
+#qlib .qtafsirname,#qlib .qbookname,#qlib .qhmeta{
+  line-height:1.9!important;padding-top:.18em!important;padding-bottom:.18em!important;
+  overflow:visible!important;white-space:normal!important;word-break:normal!important;
+  overflow-wrap:break-word!important;text-overflow:clip!important}
+#qlib .qsurah{overflow:visible!important;padding-top:14px!important;padding-bottom:14px!important}
+#qlib .qtabs button,#qlib .qhead .qx,#qlib .qhead .qtheme{
+  line-height:1.7!important;padding-top:8px!important;padding-bottom:8px!important;overflow:visible!important}
+#qlib .qhead{overflow:visible!important}
