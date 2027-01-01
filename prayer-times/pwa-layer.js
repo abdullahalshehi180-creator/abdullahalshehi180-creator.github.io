@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.27";
+  var PWA_VERSION = "v2.0.28";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -1002,7 +1002,7 @@
         data.ayahs.forEach(function (a, i) {
           var text = a.text.replace(/^\ufeff/, "");
           if (i === 0 && n !== 1 && n !== 9) /* strip embedded basmala, shown as heading */
-            text = text.replace(/^بِسْمِ\s+\S+\s+\S+\s+\S+\s+/, "");
+            text = text.replace(/^ب[\u064b-\u0652]*سْمِ\s+\S+\s+\S+\s+\S+\s+/, "");
           html += '<span class="qayah" data-ayah="' + i + '" tabindex="0" role="button" ' +
             'title="اضغط للاستماع — واضغط مطولاً أو زر التفسير للتفسير">' + esc(text) +
             ' <span class="qayahnum">﴿' + arNum(a.numberInSurah) + "﴾</span></span> " +
