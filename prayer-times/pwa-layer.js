@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.29";
+  var PWA_VERSION = "v2.0.30";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -946,7 +946,7 @@
     function showSurahList() {
       stopAudio(); state.surah = null; state.ayahs = [];
       var last = lsGet("qLastRead");
-      var html = '<div class="qtools"><input type="search" class="qsearch" placeholder="ابحث باسم السورة أو رقمها…" aria-label="بحث عن سورة">' +
+      var html = '<div class="qtools"><button type="button" class="qbtn qreadmushaf">📖 مصحف القراءة</button><input type="search" class="qsearch" placeholder="ابحث باسم السورة أو رقمها…" aria-label="بحث عن سورة">' +
         (last ? '<button type="button" class="qbtn qresume">↩ متابعة: سورة ' +
           esc(SURAHS[last.surah - 1][0]) + " آية " + arNum(last.ayah) + "</button>" : "") +
         "</div><div class=\"qgrid\">";
@@ -972,6 +972,7 @@
       body.querySelectorAll(".qsurah").forEach(function (el) {
         el.addEventListener("click", function () { openSurah(+el.getAttribute("data-surah")); });
       });
+      body.querySelector(".qreadmushaf").addEventListener("click", function () { close(); openMushaf(); });
       var resume = body.querySelector(".qresume");
       if (resume) resume.addEventListener("click", function () { openSurah(last.surah, last.ayah); });
     }
@@ -1005,7 +1006,7 @@
             text = text.replace(/^ب[\u064b-\u0652]*سْمِ\s+\S+\s+\S+\s+\S+\s+/, "");
           html += '<span class="qayah" data-ayah="' + i + '" tabindex="0" role="button" ' +
             'title="اضغط للاستماع — واضغط مطولاً أو زر التفسير للتفسير">' + esc(text) +
-            ' <span class="qayahnum">﴿' + arNum(a.numberInSurah) + "﴾</span></span> " +
+            ' <span class="qayahnum" data-digits="' + String(a.numberInSurah).length + '">' + arNum(a.numberInSurah) + "</span></span> " +
             '<button type="button" class="qtafsirbtn" data-tafsir="' + i + '" title="تفسير الآية">📚</button> ';
         });
         body.innerHTML = html + "</div>" +
@@ -1251,8 +1252,167 @@
         e.preventDefault(); e.stopPropagation(); close();
       }
     }, true);
+
+    /* ----- مصحف القراءة: second mushaf, READING ONLY -----
+       عبدالله: «مصحف للقراءة فقط يملي الشاشة، لما تفتحه يطلع من
+       المنصة ويملي الشاشة» — in addition to the listening/tafsir
+       Quran above. Clean page-like full-screen reader: surah
+       list/search, Uthmani text (embedded Amiri Quran), round ayah
+       medallions, last-read resume, font size, light/dark, offline
+       from the cached full text. No audio/tafsir controls. */
+    var rbtn = document.createElement("button");
+    rbtn.type = "button"; rbtn.id = "pwaReadMushaf";
+    rbtn.textContent = "📖 مصحف القراءة";
+    rbtn.setAttribute("aria-haspopup", "dialog");
+    document.body.appendChild(rbtn);
+    var rpanel = document.createElement("div");
+    rpanel.id = "rmushaf"; rpanel.hidden = true;
+    rpanel.setAttribute("role", "dialog");
+    rpanel.setAttribute("aria-label", "مصحف القراءة");
+    rpanel.innerHTML =
+      '<div class="rhead">' +
+        '<div class="rtitle">📖 مصحف القراءة</div>' +
+        '<button type="button" class="rtheme" aria-label="خلفية القراءة">🌙 داكن</button>' +
+        '<button type="button" class="rx" aria-label="إغلاق">✕ إغلاق</button>' +
+      '</div><div class="rbody"></div>';
+    document.body.appendChild(rpanel);
+    var rbody = rpanel.querySelector(".rbody");
+    var rstate = { surah: null, font: lsGet("qMushafFont") || 32 };
+    function rApplyTheme(dark) {
+      rpanel.classList.toggle("rdark", !!dark);
+      rpanel.querySelector(".rtheme").textContent = dark ? "☀️ فاتح" : "🌙 داكن";
+    }
+    rApplyTheme(lsGet("qReadTheme") === "dark");
+    rpanel.querySelector(".rtheme").addEventListener("click", function () {
+      var dark = !rpanel.classList.contains("rdark");
+      rApplyTheme(dark); applyReadTheme(dark);
+      lsSet("qReadTheme", dark ? "dark" : "light");
+    });
+    function rNorm(t) {
+      return t.replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "")
+              .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+    }
+    function rShowList() {
+      rstate.surah = null;
+      var last = lsGet("qMushafLast") || lsGet("qLastRead");
+      var html = '<div class="rtools"><input type="search" class="rsearch" placeholder="ابحث باسم السورة أو رقمها…" aria-label="بحث عن سورة">' +
+        (last && SURAHS[last.surah - 1] ? '<button type="button" class="rbtn2 rresume">↩ متابعة القراءة: سورة ' +
+          esc(SURAHS[last.surah - 1][0]) + " آية " + arNum(last.ayah) + "</button>" : "") +
+        '</div><div class="rgrid">';
+      SURAHS.forEach(function (sur, i) {
+        html += '<button type="button" class="rsurah" data-surah="' + (i + 1) + '">' +
+          '<span class="rnum">' + arNum(i + 1) + '</span><span class="rsname">سورة ' + esc(sur[0]) + "</span>" +
+          '<span class="rsmeta">' + (sur[2] === "Meccan" ? "مكية" : "مدنية") + " • " + arNum(sur[1]) + " آية</span></button>";
+      });
+      rbody.innerHTML = html + "</div>";
+      rbody.scrollTop = 0;
+      rbody.querySelector(".rsearch").addEventListener("input", function (e) {
+        var q = rNorm(e.target.value.trim());
+        rbody.querySelectorAll(".rsurah").forEach(function (el) {
+          var n = +el.getAttribute("data-surah");
+          el.style.display = (!q || String(n) === q || rNorm(SURAHS[n - 1][0]).indexOf(q) !== -1) ? "" : "none";
+        });
+      });
+      rbody.querySelectorAll(".rsurah").forEach(function (el) {
+        el.addEventListener("click", function () { rOpenSurah(+el.getAttribute("data-surah")); });
+      });
+      var res = rbody.querySelector(".rresume");
+      if (res) res.addEventListener("click", function () { rOpenSurah(last.surah, last.ayah); });
+    }
+    function rOpenSurah(n, gotoAyah) {
+      rstate.surah = n;
+      rbody.innerHTML = '<div class="rload">جارٍ تحميل سورة ' + esc(SURAHS[n - 1][0]) + "…</div>";
+      surahFromFullText(n).then(function (full) {
+        return full || fetchJSON(API + "/surah/" + n + "/quran-uthmani", "qSurah" + n);
+      }).then(function (d) {
+        if (rstate.surah !== n) return;
+        var data = d.data;
+        var html = '<div class="rtools">' +
+          '<button type="button" class="rbtn2 rback">→ كل السور</button>' +
+          (n > 1 ? '<button type="button" class="rbtn2 rprev">→ السورة السابقة</button>' : "") +
+          (n < 114 ? '<button type="button" class="rbtn2 rnext">السورة التالية ←</button>' : "") +
+          '<button type="button" class="rbtn2 rfontdec" aria-label="تصغير الخط">أ−</button>' +
+          '<button type="button" class="rbtn2 rfontinc" aria-label="تكبير الخط">أ+</button></div>' +
+          '<div class="rpage"><h2 class="rsurahhead">سورة ' + esc(SURAHS[n - 1][0]) + "</h2>" +
+          (n !== 1 && n !== 9 ? '<div class="rbasmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>' : "") +
+          '<div class="rtext" style="font-size:' + rstate.font + 'px">';
+        data.ayahs.forEach(function (a, i) {
+          var text = a.text.replace(/^\ufeff/, "");
+          if (i === 0 && n !== 1 && n !== 9)
+            text = text.replace(/^ب[\u064b-\u0652]*سْمِ\s+\S+\s+\S+\s+\S+\s+/, "");
+          html += '<span class="rayah" data-ayah="' + i + '">' + esc(text) +
+            ' <span class="qayahnum" data-digits="' + String(a.numberInSurah).length + '">' + arNum(a.numberInSurah) + "</span></span> ";
+        });
+        rbody.innerHTML = html + "</div></div>";
+        rbody.scrollTop = 0;
+        rbody.querySelector(".rback").addEventListener("click", rShowList);
+        var pv = rbody.querySelector(".rprev"), nx = rbody.querySelector(".rnext");
+        if (pv) pv.addEventListener("click", function () { rOpenSurah(n - 1); });
+        if (nx) nx.addEventListener("click", function () { rOpenSurah(n + 1); });
+        function setRFont(f) {
+          rstate.font = Math.min(52, Math.max(22, f)); lsSet("qMushafFont", rstate.font);
+          rbody.querySelector(".rtext").style.fontSize = rstate.font + "px";
+        }
+        rbody.querySelector(".rfontinc").addEventListener("click", function () { setRFont(rstate.font + 2); });
+        rbody.querySelector(".rfontdec").addEventListener("click", function () { setRFont(rstate.font - 2); });
+        rbody.querySelectorAll(".rayah").forEach(function (el) {
+          el.addEventListener("click", function () {
+            rbody.querySelectorAll(".rayah.mark").forEach(function (m) { m.classList.remove("mark"); });
+            el.classList.add("mark");
+            lsSet("qMushafLast", { surah: n, ayah: +el.getAttribute("data-ayah") + 1 });
+          });
+        });
+        lsSet("qMushafLast", { surah: n, ayah: gotoAyah || 1 });
+        if (gotoAyah && gotoAyah > 1) {
+          var target = rbody.querySelector('[data-ayah="' + (gotoAyah - 1) + '"]');
+          if (target) { target.classList.add("mark"); target.scrollIntoView({ block: "center" }); }
+        }
+      }).catch(function () {
+        rbody.innerHTML = '<div class="rerr">تعذّر تحميل السورة — تحقق من الاتصال بالإنترنت ثم أعد المحاولة. ' +
+          'بعد أول حفظ كامل على الجهاز تعمل القراءة بدون إنترنت.</div>' +
+          '<button type="button" class="rbtn2 rback">→ كل السور</button>';
+        rbody.querySelector(".rback").addEventListener("click", rShowList);
+      });
+    }
+    /* remember where reading stopped while scrolling */
+    var rScrollTick = false;
+    rbody.addEventListener("scroll", function () {
+      if (!rstate.surah || rScrollTick) return;
+      rScrollTick = true;
+      setTimeout(function () {
+        rScrollTick = false;
+        if (!rstate.surah) return;
+        var top = rbody.getBoundingClientRect().top, cur = 1;
+        rbody.querySelectorAll(".rayah").forEach(function (el) {
+          if (el.getBoundingClientRect().top <= top + 120) cur = +el.getAttribute("data-ayah") + 1;
+        });
+        lsSet("qMushafLast", { surah: rstate.surah, ayah: cur });
+      }, 400);
+    });
+    function openMushaf() {
+      rpanel.hidden = false; rpanel.classList.add("open");
+      rApplyTheme(lsGet("qReadTheme") === "dark");
+      try {
+        var r = rpanel.requestFullscreen ? rpanel.requestFullscreen() :
+          (rpanel.webkitRequestFullscreen ? rpanel.webkitRequestFullscreen() : null);
+        if (r && r.catch) r.catch(function () {});
+      } catch (e) {}
+      precacheLibrary();
+      rShowList();
+    }
+    function closeMushaf() {
+      if (fsActive()) exitFs();
+      rpanel.hidden = true; rpanel.classList.remove("open"); rbtn.focus();
+    }
+    rbtn.addEventListener("click", openMushaf);
+    rpanel.querySelector(".rx").addEventListener("click", closeMushaf);
+    document.addEventListener("keydown", function (e) {
+      if (!rpanel.hidden && (e.key === "Escape" || e.keyCode === 461 || e.keyCode === 10009)) {
+        e.preventDefault(); e.stopPropagation(); closeMushaf();
+      }
+    }, true);
     window.__pwaQuran = {
-      open: open, close: close, openSurah: openSurah, showTafsir: showTafsir,
+      open: open, close: close, openSurah: openSurah, openMushaf: openMushaf, closeMushaf: closeMushaf, openMushafSurah: rOpenSurah, showTafsir: showTafsir,
       showHadithBooks: showHadithBooks, openHadithSection: openHadithSection,
       reciters: RECITERS, surahs: SURAHS, state: state, audioURL: audioURL,
       precacheLibrary: precacheLibrary, libState: libState,
@@ -1261,7 +1421,7 @@
     /* First online open: save the whole library in the background. */
     setTimeout(function () { precacheLibrary(); }, 4000);
     window.addEventListener("online", function () { precacheLibrary(); });
-    return { open: open, close: close };
+    return { open: open, close: close, openMushaf: openMushaf, closeMushaf: closeMushaf };
   })();
 
 
@@ -1482,10 +1642,13 @@
     var q = document.createElement("button");
     q.type = "button"; q.className = "pwaMenuEntry"; q.dataset.id = "pwaQuran";
     q.innerHTML = "<i>📖</i><span>القرآن الكريم</span>";
+    var rm = document.createElement("button");
+    rm.type = "button"; rm.className = "pwaMenuEntry"; rm.dataset.id = "pwaReadMushaf";
+    rm.innerHTML = "<i>📖</i><span>مصحف القراءة</span>";
     var fx = document.createElement("button");
     fx.type = "button"; fx.className = "pwaMenuEntry"; fx.dataset.id = "pwaFxBtn";
     fx.innerHTML = "<i>🍂</i><span>المؤثرات</span>";
-    [head, q, fx].forEach(function (el) {
+    [head, q, rm, fx].forEach(function (el) {
       if (anchor) menu.insertBefore(el, anchor); else menu.appendChild(el);
     });
 
@@ -1575,7 +1738,7 @@
     if (!wx) return;
     wx.setAttribute("role", "button");
     wx.setAttribute("tabindex", "0");
-    wx.setAttribute("aria-controls", "pwaQuran pwaFxBtn");
+    wx.setAttribute("aria-controls", "pwaQuran pwaReadMushaf pwaFxBtn");
     wx.setAttribute("aria-expanded", "false");
     wx.title = "إظهار / إخفاء القرآن الكريم والمؤثرات";
     function toggle() {
