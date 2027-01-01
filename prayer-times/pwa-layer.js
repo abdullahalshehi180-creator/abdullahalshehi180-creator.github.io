@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.34";
+  var PWA_VERSION = "v2.0.35";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -887,6 +887,43 @@
       return "https://cdn.islamic.network/quran/audio/" + reciterBitrate(state.reciter) +
         "/" + state.reciter + "/" + globalAyah + ".mp3";
     }
+    /* Fast audio (عبدالله: السورة بتاخد وقت كتير): preload next ayahs,
+       warm the SW audio cache on surah open, cache played audio so replay
+       is instant/offline, loading indicator until first chunk plays. */
+    var preloaders = [], warmed = {};
+    function warmAudio(url) {
+      if (!url || warmed[url]) return; warmed[url] = 1;
+      try { fetch(url, { mode: "no-cors" }).catch(function () {}); } catch (e) {}
+    }
+    function preloadAudio(url) {
+      if (!url) return;
+      warmAudio(url);
+      var a = new Audio(); a.preload = "auto"; a.src = url;
+      preloaders.push(a); if (preloaders.length > 4) preloaders.shift();
+    }
+    function surahFileURL() {
+      var r = reciterOf(state.reciter);
+      return r[3] ? r[3] + ("00" + state.surah).slice(-3) + ".mp3" : "";
+    }
+    function preloadAhead(idx) {
+      if (!reciterBitrate(state.reciter)) return;
+      for (var k = 1; k <= 2; k++)
+        if (idx + k < state.ayahs.length) preloadAudio(audioURL(state.globalStart + idx + k));
+    }
+    var audioLoading = false;
+    function paintLoading() {
+      var now = body.querySelector(".qnow");
+      if (now && audioLoading) now.textContent = "⏳ جارٍ تحميل التلاوة…";
+      else paintPlayer();
+    }
+    ["waiting", "loadstart"].forEach(function (ev) {
+      audio.addEventListener(ev, function () {
+        if (state.playing >= 0 && audio.readyState < 3) { audioLoading = true; paintLoading(); }
+      });
+    });
+    ["playing", "canplay"].forEach(function (ev) {
+      audio.addEventListener(ev, function () { audioLoading = false; paintPlayer(); });
+    });
     function stopAudio() {
       audio.pause(); state.playing = -1; state.continuous = false; paintPlayer();
     }
@@ -898,8 +935,8 @@
           arNum(114 - r[4].length) + ' سورة) — اختر قارئاً آخر لهذه السورة.</div>');
         return;
       }
-      state.playing = 0; state.continuous = false;
-      audio.src = r[3] + ("00" + state.surah).slice(-3) + ".mp3";
+      state.playing = 0; state.continuous = false; audioLoading = true;
+      audio.src = surahFileURL(); warmAudio(audio.src); paintLoading();
       audio.play().catch(function () {
         body.insertAdjacentHTML("afterbegin",
           '<div class="qerr">تعذّر تشغيل الصوت — التلاوة تحتاج اتصالاً بالإنترنت.</div>');
@@ -910,8 +947,9 @@
     function playAyah(idx, continuous) {
       if (!state.ayahs.length || idx < 0 || idx >= state.ayahs.length) { stopAudio(); return; }
       if (!reciterBitrate(state.reciter)) { playSurahFile(); return; }
-      state.playing = idx; state.continuous = !!continuous;
-      audio.src = audioURL(state.globalStart + idx);
+      state.playing = idx; state.continuous = !!continuous; audioLoading = true;
+      audio.src = audioURL(state.globalStart + idx); warmAudio(audio.src);
+      preloadAhead(idx); paintLoading();
       audio.play().catch(function () {
         body.insertAdjacentHTML("afterbegin",
           '<div class="qerr">تعذّر تشغيل الصوت — التلاوة تحتاج اتصالاً بالإنترنت.</div>');
@@ -992,6 +1030,8 @@
           '<button type="button" class="qbtn qback">→ كل السور</button>' +
           '<select class="qsel qreciter" aria-label="القارئ">' + recOpts + "</select>" +
           '<button type="button" class="qbtn qplaypause">▶ تشغيل السورة</button>' +
+          '<button type="button" class="qbtn qdownload">⬇️ تنزيل السورة</button>' +
+          '<span class="qdlprog" aria-live="polite"></span>' +
           '<button type="button" class="qbtn qprev">⏮ الآية السابقة</button>' +
           '<button type="button" class="qbtn qnext">الآية التالية ⏭</button>' +
           '<button type="button" class="qbtn qfontdec" aria-label="تصغير الخط">أ−</button>' +
@@ -1015,11 +1055,51 @@
         body.querySelector(".qreciter").addEventListener("change", function (e) {
           state.reciter = e.target.value; lsSet("qReciter", state.reciter);
           if (state.playing >= 0) playAyah(state.playing, state.continuous);
+          else if (reciterBitrate(state.reciter)) preloadAudio(audioURL(state.globalStart));
+          else preloadAudio(surahFileURL());
+          paintDownloaded();
         });
         body.querySelector(".qplaypause").addEventListener("click", function () {
           if (state.playing >= 0 && !audio.paused) { audio.pause(); paintPlayer(); }
           else if (state.playing >= 0 && audio.paused && audio.src) { audio.play().catch(function () {}); paintPlayer(); }
           else playAyah(0, true);
+        });
+        /* Preload first ayah / surah file immediately on open so play
+           starts at once; download button caches whole surah offline. */
+        if (reciterBitrate(state.reciter)) { preloadAudio(audioURL(state.globalStart)); preloadAhead(0); }
+        else preloadAudio(surahFileURL());
+        var dlBtn = body.querySelector(".qdownload"), dlProg = body.querySelector(".qdlprog");
+        function dlURLs() {
+          if (!reciterBitrate(state.reciter)) return [surahFileURL()];
+          var u = []; for (var i = 0; i < state.ayahs.length; i++) u.push(audioURL(state.globalStart + i));
+          return u;
+        }
+        function paintDownloaded() {
+          if (!window.caches) return;
+          var urls = dlURLs();
+          Promise.all(urls.map(function (u) { return caches.match(u); })).then(function (hits) {
+            if (hits.every(Boolean)) { dlBtn.textContent = "✓ السورة محفوظة"; dlProg.textContent = "تشتغل بدون إنترنت"; }
+          }).catch(function () {});
+        }
+        paintDownloaded();
+        dlBtn.addEventListener("click", function () {
+          var urls = dlURLs(), done = 0, failed = 0;
+          dlBtn.disabled = true;
+          dlProg.textContent = "⏳ جارٍ التنزيل ٠٪";
+          var queue = urls.slice();
+          function worker() {
+            var u = queue.shift(); if (!u) return Promise.resolve();
+            return fetch(u, { mode: "no-cors" }).catch(function () { failed++; }).then(function () {
+              done++;
+              dlProg.textContent = "⏳ جارٍ التنزيل " + arNum(Math.round(done * 100 / urls.length)) + "٪";
+              return worker();
+            });
+          }
+          Promise.all([worker(), worker(), worker()]).then(function () {
+            dlBtn.disabled = false;
+            if (failed) { dlProg.textContent = "تعذّر تنزيل بعض الآيات — أعد المحاولة بالإنترنت"; }
+            else { dlBtn.textContent = "✓ السورة محفوظة"; dlProg.textContent = "تشتغل بدون إنترنت"; }
+          });
         });
         body.querySelector(".qprev").addEventListener("click", function () {
           playAyah(Math.max(0, (state.playing < 0 ? 0 : state.playing - 1)), state.continuous);

@@ -2,8 +2,9 @@
    Bump CACHE on every publish so installed copies update on the same link/icon.
    LIB_CACHE holds the full Quran text + full hadith books for offline
    reading; it is deliberately NOT deleted on update. */
-var CACHE = "prayer-times-original-v2.0.34";
+var CACHE = "prayer-times-original-v2.0.35";
 var LIB_CACHE = "prayer-library-v1";
+var AUDIO_CACHE = "prayer-audio-v1"; /* downloaded/played recitation, survives updates */
 var SHELL = [
   "./",
   "./index.html",
@@ -35,7 +36,7 @@ self.addEventListener("install", function (event) {
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LIB_CACHE; })
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LIB_CACHE && k !== AUDIO_CACHE; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
@@ -165,6 +166,27 @@ function syntheticAladhan(url) {
   });
 }
 
+
+function audioRange(res, req) {
+  var range = req.headers.get("range");
+  if (!range || res.type === "opaque" || !res.ok) return res;
+  var m = /bytes=(\d+)-(\d*)/.exec(range);
+  if (!m) return res;
+  return res.clone().arrayBuffer().then(function (buf) {
+    var start = +m[1], end = m[2] ? Math.min(+m[2], buf.byteLength - 1) : buf.byteLength - 1;
+    if (start > end) return res;
+    return new Response(buf.slice(start, end + 1), {
+      status: 206,
+      headers: {
+        "Content-Type": res.headers.get("Content-Type") || "audio/mpeg",
+        "Content-Range": "bytes " + start + "-" + end + "/" + buf.byteLength,
+        "Accept-Ranges": "bytes",
+        "Content-Length": String(end - start + 1)
+      }
+    });
+  }).catch(function () { return res; });
+}
+
 self.addEventListener("fetch", function (event) {
   var req = event.request;
   if (req.method !== "GET") return;
@@ -216,6 +238,34 @@ self.addEventListener("fetch", function (event) {
             caches.open(CACHE).then(function (c) { c.put(req, copy); });
           }
           return res;
+        });
+      })
+    );
+    return;
+  }
+
+
+  /* Recitation audio: cache-first in AUDIO_CACHE. Full file stored once;
+     Range requests sliced from cache (206) when readable, so replay and
+     downloaded surahs start instantly and work offline. */
+  var isAudio = /\.mp3($|\?)/.test(url.pathname + url.search) &&
+    (url.hostname === "cdn.islamic.network" || url.hostname === "cdn.mp3quran.net" ||
+     url.hostname === "archive.org" || /\.archive\.org$/.test(url.hostname) ||
+     url.hostname === "everyayah.com");
+  if (isAudio) {
+    event.respondWith(
+      caches.open(AUDIO_CACHE).then(function (c) {
+        return c.match(req.url).then(function (hit) {
+          if (hit) return audioRange(hit, req);
+          return fetch(req.url, { mode: "cors" }).catch(function () {
+            return fetch(req.url, { mode: "no-cors" });
+          }).then(function (res) {
+            if (res.ok || res.type === "opaque") {
+              var copy = res.clone();
+              c.put(req.url, copy).catch(function () {});
+            }
+            return audioRange(res, req);
+          });
         });
       })
     );
