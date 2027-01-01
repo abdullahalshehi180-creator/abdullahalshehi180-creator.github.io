@@ -2,7 +2,7 @@
    Bump CACHE on every publish so installed copies update on the same link/icon.
    LIB_CACHE holds the full Quran text + full hadith books for offline
    reading; it is deliberately NOT deleted on update. */
-var CACHE = "prayer-times-original-v2.0.9";
+var CACHE = "prayer-times-original-v2.0.10";
 var LIB_CACHE = "prayer-library-v1";
 var SHELL = [
   "./",
@@ -17,10 +17,13 @@ var SHELL = [
 ];
 
 self.addEventListener("install", function (event) {
-  event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
-  /* No skipWaiting: the page offers an update notice and the user chooses.
-     The offline library is precached by the page in the background after
-     first online open, so a slow library download never blocks updates. */
+  /* Auto-update: take over immediately, nobody taps anything. The page
+     reloads itself once on controllerchange. LIB_CACHE (offline Quran +
+     hadith) is preserved in activate below. */
+  event.waitUntil(
+    caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })
+      .then(function () { return self.skipWaiting(); })
+  );
 });
 
 self.addEventListener("activate", function (event) {

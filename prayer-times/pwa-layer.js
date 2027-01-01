@@ -31,9 +31,6 @@
     if (mode === "install" && deferred) {
       deferred.prompt();
       deferred.userChoice.then(function () { deferred = null; bar.hidden = true; });
-    } else if (mode === "update" && window.__pwaWaiting) {
-      window.__pwaWaiting.postMessage({ type: "SKIP_WAITING" });
-      bar.hidden = true;
     } else { bar.hidden = true; }
   });
   window.addEventListener("beforeinstallprompt", function (e) {
@@ -52,26 +49,72 @@
       show("للتثبيت على iPhone: اضغط «مشاركة» في Safari ثم «إضافة إلى الشاشة الرئيسية».", "حسناً", "ios");
   }
 
-  /* ---------- service worker: one registration, update notice ---------- */
+  /* ---------- service worker: fully automatic updates ----------
+     عبدالله's rule: nobody taps update. The new worker skipWaiting()s,
+     claims clients, and this page reloads itself once. Checked on load,
+     on return to the app, and hourly. Reload is deferred while the
+     Quran/library panel is open or audio is playing, and first install
+     never reloads. The offline library cache survives (see sw.js). */
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-    var reloading = false;
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false, pendingReload = false;
+    try {
+      if (sessionStorage.getItem("pwaAutoUpdated") === "1") {
+        sessionStorage.removeItem("pwaAutoUpdated");
+        show("تم تحديث البرنامج تلقائياً ✓", "حسناً", "ios");
+        setTimeout(function () { if (mode === "ios") bar.hidden = true; }, 4000);
+      }
+    } catch (e) {}
+    function busyReading() {
+      var panel = document.getElementById("qlib");
+      if (panel && !panel.hidden) return true;
+      var media = document.querySelectorAll("audio,video");
+      for (var i = 0; i < media.length; i++)
+        if (!media[i].paused && !media[i].ended) return true;
+      return false;
+    }
+    function autoReload() {
+      if (reloading) return;
+      if (busyReading()) {
+        if (!pendingReload) {
+          pendingReload = true;
+          var iv = setInterval(function () {
+            if (!busyReading()) { clearInterval(iv); pendingReload = false; autoReload(); }
+          }, 2000);
+        }
+        return;
+      }
+      reloading = true;
+      try {
+        var last = +sessionStorage.getItem("pwaAutoReloadAt") || 0;
+        if (Date.now() - last < 60000) return; /* loop guard */
+        sessionStorage.setItem("pwaAutoReloadAt", String(Date.now()));
+        sessionStorage.setItem("pwaAutoUpdated", "1");
+      } catch (e) {}
+      location.reload();
+    }
     navigator.serviceWorker.addEventListener("controllerchange", function () {
-      if (reloading) return; reloading = true; location.reload();
+      if (!hadController) { hadController = true; return; } /* first install */
+      autoReload();
     });
     navigator.serviceWorker.register("sw.js").then(function (reg) {
       window.__pwaReg = reg;
-      setInterval(function () { reg.update().catch(function () {}); }, 1800000);
-      function offer(worker) {
-        if (!worker) return;
-        window.__pwaWaiting = worker;
-        show("يتوفر تحديث جديد للتطبيق.", "تحديث الآن", "update");
+      function check() { reg.update().catch(function () {}); }
+      check();
+      setInterval(check, 3600000);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") check();
+      });
+      window.addEventListener("pageshow", check);
+      function activate(worker) {
+        if (worker) worker.postMessage({ type: "SKIP_WAITING" });
       }
-      if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+      if (reg.waiting && navigator.serviceWorker.controller) activate(reg.waiting);
       reg.addEventListener("updatefound", function () {
         var w = reg.installing;
         if (!w) return;
         w.addEventListener("statechange", function () {
-          if (w.state === "installed" && navigator.serviceWorker.controller) offer(w);
+          if (w.state === "installed" && navigator.serviceWorker.controller) activate(w);
         });
       });
     }).catch(function () {});
