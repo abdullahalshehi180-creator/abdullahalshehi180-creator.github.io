@@ -776,3 +776,97 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
 #qlib .qayahnum,#rmushaf .qayahnum{padding-bottom:.16em!important}
 #qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{
  width:1.85em;height:1.85em;min-width:1.85em;font-size:.5em!important}
+
+/* ===== Ornate ayah medallion (v2.0.31) =====
+   عبدالله: brackets ﴿﴾ were beautiful — restore the ornament, but
+   the number perfectly centred and the medallion round, not a
+   stretched oval. Brackets sit as decoration at the inner edges;
+   the number itself is flex-centred, incl. 3-digit numbers. */
+#qlib .qayahnum,#rmushaf .qayahnum{position:relative;
+ width:1.72em;height:1.72em;min-width:1.72em}
+#qlib .qayahnum::before,#rmushaf .qayahnum::before,
+#qlib .qayahnum::after,#rmushaf .qayahnum::after{
+ position:absolute;top:50%;transform:translateY(-54%);
+ font-family:"Amiri Quran","Amiri",serif;font-size:1.05em;line-height:1;
+ color:#8a5a00;opacity:.95;pointer-events:none}
+#qlib .qayahnum::before,#rmushaf .qayahnum::before{content:"﴿";right:.02em}
+#qlib .qayahnum::after,#rmushaf .qayahnum::after{content:"﴾";left:.02em}
+#qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{
+ width:2.05em;height:2.05em;min-width:2.05em}
+
+/* ===== Icons below the prayer table (v2.0.31) =====
+   عبدالله: «القرآن الكريم» + «مصحف القراءة» + «الثيمات» icons in a
+   neat row BELOW the prayer table, visible there (menu entries
+   kept). Row lives inside .tcard under the table, in canvas units
+   (the stage is scaled), and empty margins below/above are
+   compressed by the row's height so nothing else shrinks. */
+#pwaBelowTable{display:flex;direction:rtl;gap:18px;justify-content:center;
+ align-items:stretch;margin-top:16px;padding:0 6px;box-sizing:border-box}
+#pwaBelowTable>button{position:static!important;flex:1 1 0;min-width:0!important;
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+ transform:none!important;text-align:center;cursor:pointer;white-space:nowrap;
+ border:3px solid #c9a227;border-radius:999px;padding:18px 8px;
+ font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:56px;line-height:1.25;
+ font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,.45);direction:rtl}
+#pwaBelowTable>#pwaQuran{background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306}
+#pwaBelowTable>#pwaReadMushaf{background:linear-gradient(180deg,#fff6d5,#f0c94f);color:#2b0306}
+#pwaBelowTable>#pwaThemesBtn{background:rgba(26,2,4,.92);color:#fbe5ae}
+@media (max-width:600px) and (orientation:portrait){
+ /* reclaim the row's height from empty margins only */
+ html body .row2{margin-top:14px!important}
+ .sig{margin-top:10px!important}
+}
+@media (min-width:601px){
+ /* reclaim from the large empty gap above the clock/verse */
+ html body .cds{margin-top:6px!important}
+ html body #ph{margin-bottom:14px!important}
+}
+@media print{#pwaBelowTable{display:none!important}}
+/* medallion ornament tuning: brackets smaller, behind the number */
+#qlib .qayahnum,#rmushaf .qayahnum{z-index:0;font-size:.68em!important}
+#qlib .qayahnum::before,#rmushaf .qayahnum::before,
+#qlib .qayahnum::after,#rmushaf .qayahnum::after{
+ font-size:.8em;z-index:-1;transform:translateY(-50%)}
+#qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{font-size:.52em!important}
+#qlib .qayahnum[data-digits="3"]::before,#rmushaf .qayahnum[data-digits="3"]::before,
+#qlib .qayahnum[data-digits="3"]::after,#rmushaf .qayahnum[data-digits="3"]::after{font-size:.66em}
+
+/* icon-row buttons: original app button rules blank them; force pills */
+#pwaBelowTable>button{border:3px solid #c9a227!important}
+#pwaBelowTable>#pwaQuran{background:linear-gradient(180deg,#f0c94f,#c9a227)!important;color:#2b0306!important}
+#pwaBelowTable>#pwaReadMushaf{background:linear-gradient(180deg,#fff6d5,#f0c94f)!important;color:#2b0306!important}
+#pwaBelowTable>#pwaThemesBtn{background:rgba(26,2,4,.92)!important;color:#fbe5ae!important}
+@media (max-width:600px) and (orientation:portrait){
+ /* weather strip below the icon row, no overlap; reclaim the space
+    from empty spacing only (no font-size change) */
+ html body .row2{margin-top:134px!important}
+ html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body #app .tcard table{border-spacing:0 1px!important}
+ html body .top>.tc{margin-top:6px!important}
+ html body .top>.tc>.dtl{margin:0 auto 6px!important}
+ html body #ph{margin-top:4px!important}
+ .sig{margin-top:4px!important;gap:2px!important}
+ #app{padding-bottom:8px!important}
+}
+
+/* ===== Falling effects inside reading mushaf (v2.0.31) =====
+   عبدالله: seasonal effect falling BEHIND the text while reading,
+   on/off toggle («عاوز او مش عاوز»), choice saved. Canvas sits
+   above the page background, below head/body text. */
+#rmushaf{background:linear-gradient(180deg,#fffdf5,#fdf6e0)}
+#rmushaf.rdark{background:linear-gradient(180deg,#1c0a10,#12040a)}
+#rmushaf .rhead{position:relative;z-index:2;background:linear-gradient(180deg,#2a0a14,#12040a)}
+#rmushaf .rbody{position:relative;z-index:1;background:transparent}
+#rmushaf.rdark .rbody{background:transparent}
+#rmushafFx{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5}
+#rmushaf .rfxbtn{cursor:pointer;border:1px solid #c9a227;border-radius:10px;
+ padding:8px 12px;background:rgba(255,255,255,.06);color:#fbe5ae;
+ font:inherit;font-weight:700;white-space:nowrap}
+#rmushaf .rfxbtn[aria-pressed="true"]{background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306}
+@media (max-width:600px) and (orientation:portrait){
+ #rmushaf .rhead{gap:6px;padding-left:8px;padding-right:8px}
+ #rmushaf .rfxbtn,#rmushaf .rtheme,#rmushaf .rx{padding:7px 8px;font-size:13px}
+}
+/* keep medallion diameter as before despite larger centred number */
+#qlib .qayahnum,#rmushaf .qayahnum{width:1.47em;height:1.47em;min-width:1.47em}
+#qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{
+ width:2.05em;height:2.05em;min-width:2.05em}

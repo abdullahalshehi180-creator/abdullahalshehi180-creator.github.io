@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.30";
+  var PWA_VERSION = "v2.0.31";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -1755,6 +1755,211 @@
     });
     window.__pwaTools = { toggle: toggle,
       shown: function () { return document.body.classList.contains("pwa-tools-on"); } };
+  })();
+
+  /* ---------- Icons below the prayer table ----------
+     عبدالله: «القرآن الكريم» + «مصحف القراءة» + «الثيمات» in a neat
+     row BELOW the prayer table, visible there; menu entries kept.
+     The existing Quran / reading-mushaf buttons move into the row
+     (same ids, so menu entries and handlers keep working); the
+     themes button triggers the original menu themes entry. */
+  (function () {
+    var tcard = document.querySelector(".tcard");
+    var quran = document.getElementById("pwaQuran");
+    var mushaf = document.getElementById("pwaReadMushaf");
+    if (!tcard || !quran || !mushaf || document.getElementById("pwaBelowTable")) return;
+    var row = document.createElement("div");
+    row.id = "pwaBelowTable";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "القرآن الكريم ومصحف القراءة والثيمات");
+    var themes = document.createElement("button");
+    themes.type = "button"; themes.id = "pwaThemesBtn";
+    themes.textContent = "🎨 الثيمات";
+    themes.setAttribute("aria-haspopup", "dialog");
+    themes.addEventListener("click", function () {
+      var th = document.querySelector('#hmb button[data-id="thb"]');
+      if (th) th.click();
+    });
+    row.appendChild(quran);
+    row.appendChild(mushaf);
+    row.appendChild(themes);
+    tcard.appendChild(row);
+    /* Weather strip now toggles only the effects button. */
+    var wx = document.getElementById("wxc");
+    if (wx) {
+      wx.setAttribute("aria-controls", "pwaFxBtn");
+      wx.title = "إظهار / إخفاء المؤثرات";
+    }
+  })();
+
+  /* ---------- Falling effects inside the reading mushaf ----------
+     عبدالله: his chosen seasonal effect (leaves/rain/snow/flowers)
+     falling BEHIND the text while reading, with an on/off toggle
+     in the reading mushaf («عاوز او مش عاوز»), choice saved.
+     Light opacity, readability first; pauses when hidden and
+     respects prefers-reduced-motion. */
+  (function () {
+    var panel = document.getElementById("rmushaf");
+    if (!panel || document.getElementById("rmushafFx")) return;
+    var KEY = "qMushafFx";
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function storedOn() {
+      try { return localStorage.getItem(KEY) !== "off"; } catch (e) { return true; }
+    }
+    var on = storedOn() && !reduced;
+    function chosenEffect() {
+      var mode = "auto";
+      try { mode = localStorage.getItem("pwaEffect") || "auto"; } catch (e) {}
+      if (mode !== "auto" && mode !== "off") return mode;
+      var m = new Date().getMonth();
+      if (m === 11 || m <= 1) return "snow";
+      if (m >= 2 && m <= 4) return "flowers";
+      if (m >= 5 && m <= 7) return "rain";
+      return "leaves";
+    }
+    var canvas = document.createElement("canvas");
+    canvas.id = "rmushafFx";
+    canvas.setAttribute("aria-hidden", "true");
+    panel.insertBefore(canvas, panel.firstChild);
+    var ctx = canvas.getContext("2d");
+    var W = 0, H = 0, parts = [], raf = 0, last = 0, running = false;
+    var active = chosenEffect();
+
+    var toggle = document.createElement("button");
+    toggle.type = "button"; toggle.className = "rfxbtn";
+    toggle.setAttribute("aria-label", "المؤثرات المتساقطة في مصحف القراءة");
+    var head = panel.querySelector(".rhead");
+    var themeBtn = panel.querySelector(".rtheme");
+    if (head) head.insertBefore(toggle, themeBtn || null);
+    function paintToggle() {
+      toggle.textContent = on ? "🍂 المؤثرات ✓" : "🍂 المؤثرات";
+      toggle.setAttribute("aria-pressed", on ? "true" : "false");
+      canvas.style.display = on ? "" : "none";
+    }
+    function count() {
+      var base = active === "rain" ? 46 : 28;
+      return Math.round(base * Math.min(1.6, Math.max(.7, W / 700)));
+    }
+    function spawn(p, anywhere) {
+      p.x = Math.random() * W;
+      p.y = anywhere ? Math.random() * H : -24 - Math.random() * 50;
+      p.s = .6 + Math.random() * .9;
+      p.rot = Math.random() * Math.PI * 2;
+      p.vr = (Math.random() - .5) * 1.4;
+      p.phase = Math.random() * Math.PI * 2;
+      p.sway = 12 + Math.random() * 22;
+      p.hue = Math.random();
+      if (active === "rain") { p.vy = 520 + Math.random() * 320; p.vx = -60 - Math.random() * 30; }
+      else if (active === "snow") { p.vy = 30 + Math.random() * 40; p.vx = 0; }
+      else { p.vy = 26 + Math.random() * 38; p.vx = -7 + Math.random() * 14; }
+      return p;
+    }
+    function resize() {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = panel.clientWidth || window.innerWidth;
+      H = panel.clientHeight || window.innerHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + "px"; canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = count();
+      while (parts.length < n) parts.push(spawn({}, true));
+      parts.length = n;
+    }
+    var LEAF = ["#d2691e", "#c98a2d", "#a0522d", "#b8860b", "#8fbc5a", "#cd7f32"];
+    var PETAL = ["#f2a7c3", "#e88bb0", "#f7c8d8", "#e57aa5", "#f4b8d0"];
+    function drawLeaf(p) {
+      var s = 10 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = .75; ctx.fillStyle = LEAF[(p.hue * LEAF.length) | 0];
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.bezierCurveTo(s * .9, -s * .4, s * .7, s * .7, 0, s);
+      ctx.bezierCurveTo(-s * .7, s * .7, -s * .9, -s * .4, 0, -s);
+      ctx.fill(); ctx.restore();
+    }
+    function drawPetal(p) {
+      var s = 8.5 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = .8; ctx.fillStyle = PETAL[(p.hue * PETAL.length) | 0];
+      for (var i = 0; i < 5; i++) {
+        ctx.save(); ctx.rotate(i * Math.PI * 2 / 5);
+        ctx.beginPath();
+        ctx.ellipse(0, -s * .62, s * .42, s * .68, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.restore();
+      }
+      ctx.globalAlpha = .9; ctx.fillStyle = "#d8a93a";
+      ctx.beginPath(); ctx.arc(0, 0, s * .3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    function drawSnow(p) {
+      var dark = panel.classList.contains("rdark");
+      ctx.save(); ctx.globalAlpha = .5 + p.s * .3;
+      ctx.fillStyle = dark ? "#ffffff" : "#9db8d6";
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.6 + 2.4 * p.s, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    function drawRain(p) {
+      ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = "#7fa8cc";
+      ctx.lineWidth = 1.3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); ctx.stroke();
+      ctx.restore();
+    }
+    var DRAW = { leaves: drawLeaf, flowers: drawPetal, snow: drawSnow, rain: drawRain };
+    function frame(t) {
+      if (!running) return;
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+      ctx.clearRect(0, 0, W, H);
+      var draw = DRAW[active]; if (!draw) return;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.y += p.vy * dt;
+        p.x += p.vx * dt + Math.sin(t / 900 + p.phase) * p.sway * dt * (active === "rain" ? .08 : 1);
+        p.rot += p.vr * dt;
+        if (p.y > H + 30) spawn(p, false);
+        if (p.x < -36) p.x = W + 26; else if (p.x > W + 36) p.x = -26;
+        draw(p);
+      }
+    }
+    function start() {
+      if (running || !on || panel.hidden || document.hidden) return;
+      active = chosenEffect();
+      resize();
+      running = true; last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+    function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0; ctx.clearRect(0, 0, W, H);
+    }
+    toggle.addEventListener("click", function () {
+      on = !on && !reduced;
+      try { localStorage.setItem(KEY, on ? "on" : "off"); } catch (e) {}
+      paintToggle();
+      if (on) start(); else stop();
+    });
+    new MutationObserver(function () {
+      if (panel.hidden) stop(); else start();
+    }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stop(); else start();
+    });
+    var rzTimer = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(function () { if (running) resize(); }, 150);
+    });
+    paintToggle();
+    window.__pwaMushafFx = {
+      state: function () {
+        return { on: on, active: active, running: running,
+                 particles: parts.length, saved: (function () {
+                   try { return localStorage.getItem(KEY); } catch (e) { return null; }
+                 })() };
+      }
+    };
   })();
 
   /* ---------- TV remote: D-pad spatial navigation + Back ---------- */
