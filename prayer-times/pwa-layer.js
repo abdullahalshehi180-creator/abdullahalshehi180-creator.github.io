@@ -11,6 +11,28 @@
      window.matchMedia("(hover: none)").matches);
   if (isTV) document.body.classList.add("tv-mode");
 
+  /* Phone portrait guard: a stored zoom-out (fz<1) or forced wide
+     dialog layout makes the whole design tiny in the middle of a big
+     iPhone screen (عبدالله's screenshot). On narrow portrait, restore
+     at least 100% zoom + auto layout so content fills the screen. */
+  function phoneGuard() {
+    if (window.innerWidth > 600 || window.innerWidth >= window.innerHeight) return;
+    try {
+      var changed = false;
+      if (parseFloat(localStorage.getItem("fz")) < 1) {
+        localStorage.setItem("fz", "1"); changed = true;
+        if (typeof setFZ === "function") setFZ(1);
+      }
+      if (localStorage.getItem("dlgo") === "h") {
+        localStorage.setItem("dlgo", "a"); changed = true;
+      }
+      if (changed && typeof layout === "function") layout();
+    } catch (e) {}
+  }
+  phoneGuard();
+  window.addEventListener("resize", phoneGuard);
+  window.addEventListener("orientationchange", function () { setTimeout(phoneGuard, 350); });
+
   /* ---------- install / update bar ---------- */
   var bar = document.createElement("div");
   bar.id = "pwaBar"; bar.hidden = true;
@@ -1321,7 +1343,7 @@
     });
 
 
-    /* «🎨 لون الأسطوانة» — dropdown menu only; recolours next-prayer
+    /* «🎨 لون الشريط» — dropdown menu only; recolours next-prayer
        tube + both countdown capsules together; persisted. */
     var CYL=[["burgundy","عنابي","#8e1738"],["gold","ذهبي","#a87408"],
       ["emerald","زمردي","#0a8a55"],["royal","أزرق ملكي","#1753b8"],
@@ -1330,9 +1352,9 @@
     var cylKey="pwaCylColor";
     function cylStored(){try{var v=localStorage.getItem(cylKey);
       return CYL.some(function(c){return c[0]===v})?v:"burgundy"}catch(e){return "burgundy"}}
-    var cylHead=document.createElement("h4");cylHead.textContent="🎨 لون الأسطوانة";
+    var cylHead=document.createElement("h4");cylHead.textContent="🎨 لون الشريط";
     var grid=document.createElement("div");grid.className="pwaCylGrid";
-    grid.setAttribute("role","group");grid.setAttribute("aria-label","لون الأسطوانة");
+    grid.setAttribute("role","group");grid.setAttribute("aria-label","لون الشريط");
     function paintCyl(){var cur=document.body.dataset.pwaCyl||"burgundy";
       Array.prototype.forEach.call(grid.children,function(b){var on=b.dataset.cyl===cur;
         b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")})}

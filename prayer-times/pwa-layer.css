@@ -324,3 +324,136 @@ body[data-pwa-cyl="pink"]{--cy0:#2e0418;--cy1:#7d1250;--cy2:#b8307d;--cy3:#f29ac
 #qlib.qdark .qbtn,#qlib.qdark .qsel,#qlib.qdark .qsearch,#qlib.qdark .qtayah{background:rgba(255,255,255,.07);color:#fff8e7;border-color:rgba(216,169,58,.6)}
 #qlib.qdark .qsurah{background:rgba(255,255,255,.05);color:#fff8e7;border-color:rgba(216,169,58,.45);box-shadow:none}
 #qlib.qdark .qsurah:hover{background:rgba(201,162,39,.16)}
+
+/* ===== iPhone portrait: fill the screen, LARGE writing (v2.0.16) =====
+   Diagnosis: the fit-scaler chose a 1768x3826 canvas (scale .2206 on
+   390px) because huge vertical margins/paddings made content very
+   tall, so clock rendered 44px and table 29px. Compress only the
+   empty spacing and enlarge canvas-unit fonts; the scaler then picks
+   a smaller canvas / larger scale and everything renders bigger. */
+@media (max-width:600px) and (orientation:portrait){
+  #app{padding-top:calc((var(--safe-top) + 8px)/max(var(--sc,1),.15))!important;
+       padding-bottom:26px!important;gap:0!important}
+  html body .top>.tc{margin-top:26px!important}
+  html body .row2{margin-top:8px!important}
+  html body .cds{margin-top:6px!important}
+  .sig{margin-top:8px!important;gap:6px!important}
+  html body .top .ttl b{font-size:128px!important;line-height:1.18!important}
+  html body .top .ttl b.pnm{font-size:116px!important;line-height:1.18!important}
+  html body .top .dtl,html body .top .dtl #wd,html body .top .dtl #dt,html body .top .dtl #hj{
+    font-size:104px!important;line-height:1.3!important}
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body #app .clk .clock{
+    font-size:292px!important;line-height:1.05!important}
+  #ph{font-size:66px!important;line-height:1.35!important;padding:2px 10px!important}
+  html body .cdm b{font-size:58px!important}
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body #app .cdm .v{
+    font-size:150px!important;line-height:1.05!important}
+  html body .cdm small{font-size:50px!important}
+  .tcard{padding:0 4px!important}
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body #app .tcard table{
+    border-spacing:0 6px!important}
+  html body .tcard th{font-size:64px!important;line-height:1.15!important;padding:2px!important}
+  html body .tcard td{font-size:150px!important;line-height:1.12!important;padding:2px!important}
+  html body .tcard td small{font-size:56px!important}
+  html body .dayh,html body .dayh small{font-size:46px!important;line-height:1.3!important}
+  #wxc b,#wxc #wx,#wxc #wx *{font-size:50pt!important;line-height:1.35!important}
+  .sig .nmi,.sig .m3{font-size:44pt!important;line-height:1.35!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  html body .ttl{text-align:center!important}
+  html body .ttl b,html body .ttl b.pnm{display:block!important;white-space:nowrap!important}
+  html body .ttl b{font-size:118px!important}
+  html body .ttl b.pnm{font-size:106px!important}
+  html body .clk{display:flex!important;flex-direction:column!important;align-items:center!important}
+  html body .clk .dtl{position:static!important;transform:none!important;order:-1!important;
+    display:block!important;text-align:center!important;white-space:nowrap!important;margin:4px 0 0!important}
+  html body .tcard td{line-height:1.05!important}
+  .sig{margin-top:34px!important}
+  #pwaBell{bottom:calc(96px + env(safe-area-inset-bottom))!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  html body .hdr{padding-top:0!important;margin-top:0!important}
+  html body .ttl .lg{width:92px!important;height:92px!important;margin:0!important}
+  html body .ttl b,html body .ttl b.pnm{position:static!important;top:auto!important;left:auto!important;margin-top:0!important}
+  html body .row2{position:static!important;top:auto!important;margin-top:30px!important}
+  #pwaBell{bottom:calc(66px + env(safe-area-inset-bottom))!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  html body .top{display:flex!important;flex-direction:column!important;align-items:center!important;
+    padding:0!important;column-gap:0!important}
+  html body .top>.tl{order:1!important;position:static!important;top:auto!important;left:auto!important;text-align:center!important}
+  html body .top>.tc{order:2!important;position:static!important;top:auto!important;margin-top:6px!important;text-align:center!important}
+  html body .top>.tr{display:none!important}
+  html body .top .ttl{align-items:center!important;text-align:center!important}
+  html body .top .ttl b,html body .top .ttl b.pnm{text-align:center!important}
+  html body .top>.lg{width:96px!important;height:96px!important;top:-6px!important;transform:translateX(-50%)!important}
+  html body .ins{display:none!important}
+  html body .row2{margin-top:76px!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  html body .top>.tc{display:flex!important;flex-direction:column!important;align-items:center!important}
+  html body .top>.tc>.dtl{position:static!important;transform:none!important;order:-1!important;
+    width:auto!important;max-width:100%!important;white-space:nowrap!important;margin:2px 0 0!important}
+  html body .top>.tc>.clk{order:1!important}
+  html body .row2{margin-top:120px!important}
+}
+
+@media (max-width:600px) and (orientation:portrait){
+  html body .top>.tc{margin-top:20px!important}
+}
+
+/* ===== Long 3D CUBOID bars, moving (v2.0.16) =====
+   عبدالله: «مكعب طويل ويتحرك» — replaces cylinders. Visible top
+   face, front face, side faces, beveled gold edges, slow sheen +
+   gentle float. Colour choice («لون الشريط») still applies. */
+@keyframes pwaCubeSheen{0%{background-position:140% 0,0 0,0 0}100%{background-position:-40% 0,0 0,0 0}}
+@keyframes pwaCubeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pwaCubePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.13)}}
+html body .tcard #tb tr.cur td,html body .tcard #tb td.rp,html body .tcard #tb td.act{
+  border-radius:10px!important;
+  background:
+    linear-gradient(105deg,transparent 42%,rgba(255,255,255,.30) 50%,transparent 58%) no-repeat,
+    linear-gradient(180deg,var(--cy3,#e58aa2) 0%,var(--cy2,#a92f50) 16%,var(--cy4,#c44a68) 17%,var(--cy5,#891536) 55%,var(--cy6,#57091e) 84%,var(--cy7,#330511) 85%,var(--cy8,#180109) 100%),
+    linear-gradient(180deg,var(--cy5,#891536),var(--cy7,#330511))!important;
+  background-size:220% 100%,100% 100%,100% 100%!important;
+  box-shadow:inset 0 3px 0 #f6d365,inset 0 -4px 0 #8a5c04,
+    inset 0 16px 0 -8px rgba(255,255,255,.35),inset 0 -14px 18px -8px rgba(0,0,0,.9),
+    0 12px 16px -5px rgba(0,0,0,.8),0 22px 28px -12px rgba(0,0,0,.55)!important;
+  animation:pwaCubeSheen 4.5s ease-in-out infinite alternate,pwaCubePulse 3.2s ease-in-out infinite!important}
+html body .tcard #tb tr.cur td:first-child{
+  border-radius:10px 18px 18px 10px!important;
+  background:
+    linear-gradient(105deg,transparent 42%,rgba(255,255,255,.30) 50%,transparent 58%) no-repeat,
+    linear-gradient(90deg,rgba(255,232,190,.55),transparent 16%),
+    linear-gradient(180deg,var(--cy3,#e58aa2) 0%,var(--cy2,#a92f50) 16%,var(--cy4,#c44a68) 17%,var(--cy5,#891536) 55%,var(--cy6,#57091e) 84%,var(--cy7,#330511) 85%,var(--cy8,#180109) 100%)!important;
+  background-size:220% 100%,100% 100%,100% 100%!important}
+html body .tcard #tb tr.cur td:last-child{
+  border-radius:18px 10px 10px 18px!important;
+  background:
+    linear-gradient(105deg,transparent 42%,rgba(255,255,255,.30) 50%,transparent 58%) no-repeat,
+    linear-gradient(270deg,rgba(0,0,0,.62),transparent 16%),
+    linear-gradient(180deg,var(--cy3,#e58aa2) 0%,var(--cy2,#a92f50) 16%,var(--cy4,#c44a68) 17%,var(--cy5,#891536) 55%,var(--cy6,#57091e) 84%,var(--cy7,#330511) 85%,var(--cy8,#180109) 100%)!important;
+  background-size:220% 100%,100% 100%,100% 100%!important}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm{
+  border-radius:18px!important;
+  background:
+    linear-gradient(180deg,var(--cy3,#e58aa2) 0%,var(--cy2,#a92f50) 17%,var(--cy4,#c44a68) 18%,var(--cy5,#891536) 56%,var(--cy6,#57091e) 84%,var(--cy7,#330511) 85%,var(--cy8,#180109) 100%)!important;
+  box-shadow:inset 0 0 0 3px #f6d365,inset 0 18px 0 -9px rgba(255,255,255,.38),
+    inset 22px 0 26px -14px rgba(255,224,176,.75),inset -22px 0 26px -14px rgba(0,0,0,.85),
+    inset 0 -16px 20px -8px rgba(0,0,0,.94),0 14px 18px -5px rgba(0,0,0,.82),
+    0 26px 32px -12px rgba(0,0,0,.58)!important;
+  animation:pwaCubeFloat 3.2s ease-in-out infinite!important}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm::before{
+  border-radius:inherit!important;
+  background:
+    linear-gradient(90deg,rgba(255,232,190,.55),transparent 9%,transparent 91%,rgba(0,0,0,.62)),
+    linear-gradient(180deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.10) 17%,transparent 18%,transparent 84%,rgba(0,0,0,.45) 85%,rgba(0,0,0,.6) 100%)!important}
+@media (prefers-reduced-motion:reduce){
+  html body .tcard #tb tr.cur td,html body .tcard #tb td.rp,html body .tcard #tb td.act,
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm,
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm::after{animation:none!important}}
+/* Tablet portrait: verse/countdown breathing room. */
+@media (min-width:601px) and (max-width:1000px) and (orientation:portrait){
+  html body .cds{margin-top:44px!important}
+  #ph{margin-bottom:10px!important}
+}
