@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.26";
+  var PWA_VERSION = "v2.0.27";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -805,6 +805,7 @@
     panel.innerHTML =
       '<div class="qhead">' +
         '<div class="qtitle">📖 القرآن الكريم والمكتبة الإسلامية</div>' +
+        '<button type="button" class="qfs" aria-label="ملء الشاشة">⛶ ملء الشاشة</button>' +
         '<button type="button" class="qtheme" aria-label="خلفية القراءة">🌙 داكن</button>' +
         '<button type="button" class="qx" aria-label="إغلاق">✕ إغلاق</button>' +
       '</div>' +
@@ -832,6 +833,40 @@
       applyReadTheme(dark);
       lsSet("qReadTheme", dark ? "dark" : "light");
     });
+    /* Full-screen reading (requested): panel fills viewport; toggle
+       uses Fullscreen API where supported, choice remembered,
+       default auto. iOS fallback: panel itself is 100dvw/100dvh. */
+    var fsBtn = panel.querySelector(".qfs");
+    function fsWanted() { return lsGet("qFullscreen") !== "off"; }
+    function fsActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function paintFs() {
+      var on = fsWanted();
+      panel.classList.toggle("qfull", on);
+      fsBtn.textContent = on ? "⛶ ملء الشاشة ✓" : "⛶ ملء الشاشة";
+      fsBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function enterFs() {
+      if (!fsWanted() || fsActive()) return;
+      try {
+        var r = panel.requestFullscreen ? panel.requestFullscreen() :
+          (panel.webkitRequestFullscreen ? panel.webkitRequestFullscreen() : null);
+        if (r && r.catch) r.catch(function () {});
+      } catch (e) {}
+    }
+    function exitFs() {
+      try {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch (e) {}
+    }
+    paintFs();
+    fsBtn.addEventListener("click", function () {
+      var on = !fsWanted();
+      lsSet("qFullscreen", on ? "on" : "off");
+      paintFs();
+      if (on) enterFs(); else if (fsActive()) exitFs();
+    });
+    document.addEventListener("fullscreenchange", paintFs);
     var audio = new Audio();
     audio.preload = "auto";
     var state = {
@@ -1200,13 +1235,14 @@
     });
     function open() {
       panel.hidden = false; panel.classList.add("open");
+      paintFs(); enterFs();
       paintLibStatus(); precacheLibrary();
       switchTab("quran"); showSurahList();
       var first = panel.querySelector(".qtabs button");
       if (first) first.focus();
     }
     function close() {
-      stopAudio(); panel.hidden = true; panel.classList.remove("open"); btn.focus();
+      stopAudio(); if (fsActive()) exitFs(); panel.hidden = true; panel.classList.remove("open"); btn.focus();
     }
     btn.addEventListener("click", open);
     panel.querySelector(".qx").addEventListener("click", close);
