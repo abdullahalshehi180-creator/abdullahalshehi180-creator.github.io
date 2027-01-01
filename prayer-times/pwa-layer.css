@@ -917,3 +917,11 @@ html body #hbg:focus,html body #hbg:focus-visible{
 #qlib .qayahnum::after,#rmushaf .qayahnum::after{left:.14em}
 #qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{
  width:3em!important;height:1.95em!important;min-width:3em!important}
+
+/* ===== Oval medallion optical centering (v2.0.38) =====
+   عبدالله: number + engraving sit low in the oval — raise a bit
+   so they are perfectly centred vertically. Arabic-Indic digit
+   ink sits low in its line box, so lift beyond box centre. */
+#qlib .qayahnum,#rmushaf .qayahnum{padding-bottom:.62em!important}
+#qlib .qayahnum::before,#rmushaf .qayahnum::before,
+#qlib .qayahnum::after,#rmushaf .qayahnum::after{transform:translateY(-78%)}

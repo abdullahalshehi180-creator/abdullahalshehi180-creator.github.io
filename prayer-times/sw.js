@@ -2,7 +2,7 @@
    Bump CACHE on every publish so installed copies update on the same link/icon.
    LIB_CACHE holds the full Quran text + full hadith books for offline
    reading; it is deliberately NOT deleted on update. */
-var CACHE = "prayer-times-original-v2.0.37";
+var CACHE = "prayer-times-original-v2.0.38";
 var LIB_CACHE = "prayer-library-v1";
 var AUDIO_CACHE = "prayer-audio-v1"; /* downloaded/played recitation, survives updates */
 var SHELL = [
