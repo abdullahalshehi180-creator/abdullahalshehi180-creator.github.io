@@ -1,6 +1,6 @@
 /* مواقيت الصلاة — original platform, installable.
    Bump CACHE on every publish so installed copies update on the same link/icon. */
-var CACHE = "prayer-times-original-v2.0.3";
+var CACHE = "prayer-times-original-v2.0.5";
 var SHELL = [
   "./",
   "./index.html",
@@ -93,6 +93,26 @@ self.addEventListener("fetch", function (event) {
           }
           return res;
         });
+      })
+    );
+    return;
+  }
+
+  /* Quran library data (AlQuran Cloud text/tafsir, hadith-api sections):
+     stale-while-revalidate so rereading works offline. Audio streams
+     from cdn.islamic.network are not cached. */
+  if (url.hostname === "api.alquran.cloud" || url.hostname === "api.quran.com" ||
+      (url.hostname === "cdn.jsdelivr.net" && url.pathname.indexOf("hadith-api") !== -1)) {
+    event.respondWith(
+      caches.match(req).then(function (hit) {
+        var net = fetch(req).then(function (res) {
+          if (res.ok) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          }
+          return res;
+        }).catch(function () { return hit; });
+        return hit || net;
       })
     );
     return;

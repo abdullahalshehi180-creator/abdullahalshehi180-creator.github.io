@@ -303,6 +303,524 @@
     return { schedule: schedule };
   })();
 
+  /* ---------- Quran + Islamic library layer ----------
+     Added section requested by عبدالله: complete Quran text (Uthmani)
+     with many reciters, tafsir, hadith books and religious books.
+     Texts/audio stream from keyless public APIs (AlQuran Cloud /
+     Islamic Network CDN, fawazahmed0 hadith-api on jsDelivr); fetched
+     surah/tafsir/hadith sections are cached in localStorage so
+     rereading works offline. Audio needs internet. The original
+     platform design/themes are untouched. */
+  var qlib = (function () {
+    var SURAHS = [["ٱلْفَاتِحَةِ", 7, "Meccan"], ["البَقَرَةِ", 286, "Medinan"], ["آلِ عِمۡرَانَ", 200, "Medinan"], ["النِّسَاءِ", 176, "Medinan"], ["المَائـِدَةِ", 120, "Medinan"], ["الأَنۡعَامِ", 165, "Meccan"], ["الأَعۡرَافِ", 206, "Meccan"], ["الأَنفَالِ", 75, "Medinan"], ["التَّوۡبَةِ", 129, "Medinan"], ["يُونُسَ", 109, "Meccan"], ["هُودٍ", 123, "Meccan"], ["يُوسُفَ", 111, "Meccan"], ["الرَّعۡدِ", 43, "Medinan"], ["إِبۡرَاهِيمَ", 52, "Meccan"], ["الحِجۡرِ", 99, "Meccan"], ["النَّحۡلِ", 128, "Meccan"], ["الإِسۡرَاءِ", 111, "Meccan"], ["الكَهۡفِ", 110, "Meccan"], ["مَرۡيَمَ", 98, "Meccan"], ["طه", 135, "Meccan"], ["الأَنبِيَاءِ", 112, "Meccan"], ["الحَجِّ", 78, "Medinan"], ["المُؤۡمِنُونَ", 118, "Meccan"], ["النُّورِ", 64, "Medinan"], ["الفُرۡقَانِ", 77, "Meccan"], ["الشُّعَرَاءِ", 227, "Meccan"], ["النَّمۡلِ", 93, "Meccan"], ["القَصَصِ", 88, "Meccan"], ["العَنكَبُوتِ", 69, "Meccan"], ["الرُّومِ", 60, "Meccan"], ["لُقۡمَانَ", 34, "Meccan"], ["السَّجۡدَةِ", 30, "Meccan"], ["الأَحۡزَابِ", 73, "Medinan"], ["سَبَإٍ", 54, "Meccan"], ["فَاطِرٍ", 45, "Meccan"], ["يسٓ", 83, "Meccan"], ["الصَّافَّاتِ", 182, "Meccan"], ["صٓ", 88, "Meccan"], ["الزُّمَرِ", 75, "Meccan"], ["غَافِرٍ", 85, "Meccan"], ["فُصِّلَتۡ", 54, "Meccan"], ["الشُّورَىٰ", 53, "Meccan"], ["الزُّخۡرُفِ", 89, "Meccan"], ["الدُّخَانِ", 59, "Meccan"], ["الجَاثِيَةِ", 37, "Meccan"], ["الأَحۡقَافِ", 35, "Meccan"], ["مُحَمَّدٍ", 38, "Medinan"], ["الفَتۡحِ", 29, "Medinan"], ["الحُجُرَاتِ", 18, "Medinan"], ["قٓ", 45, "Meccan"], ["الذَّارِيَاتِ", 60, "Meccan"], ["الطُّورِ", 49, "Meccan"], ["النَّجۡمِ", 62, "Meccan"], ["القَمَرِ", 55, "Meccan"], ["الرَّحۡمَٰن", 78, "Medinan"], ["الوَاقِعَةِ", 96, "Meccan"], ["الحَدِيدِ", 29, "Medinan"], ["المُجَادلَةِ", 22, "Medinan"], ["الحَشۡرِ", 24, "Medinan"], ["المُمۡتَحنَةِ", 13, "Medinan"], ["الصَّفِّ", 14, "Medinan"], ["الجُمُعَةِ", 11, "Medinan"], ["المُنَافِقُونَ", 11, "Medinan"], ["التَّغَابُنِ", 18, "Medinan"], ["الطَّلَاقِ", 12, "Medinan"], ["التَّحۡرِيمِ", 12, "Medinan"], ["المُلۡكِ", 30, "Meccan"], ["القَلَمِ", 52, "Meccan"], ["الحَاقَّةِ", 52, "Meccan"], ["المَعَارِجِ", 44, "Meccan"], ["نُوحٍ", 28, "Meccan"], ["الجِنِّ", 28, "Meccan"], ["المُزَّمِّلِ", 20, "Meccan"], ["المُدَّثِّرِ", 56, "Meccan"], ["القِيَامَةِ", 40, "Meccan"], ["الإِنسَانِ", 31, "Medinan"], ["المُرۡسَلَاتِ", 50, "Meccan"], ["النَّبَإِ", 40, "Meccan"], ["النَّازِعَاتِ", 46, "Meccan"], ["عَبَسَ", 42, "Meccan"], ["التَّكۡوِيرِ", 29, "Meccan"], ["الانفِطَارِ", 19, "Meccan"], ["المُطَفِّفِينَ", 36, "Meccan"], ["الانشِقَاقِ", 25, "Meccan"], ["البُرُوجِ", 22, "Meccan"], ["الطَّارِقِ", 17, "Meccan"], ["الأَعۡلَىٰ", 19, "Meccan"], ["الغَاشِيَةِ", 26, "Meccan"], ["الفَجۡرِ", 30, "Meccan"], ["البَلَدِ", 20, "Meccan"], ["الشَّمۡسِ", 15, "Meccan"], ["اللَّيۡلِ", 21, "Meccan"], ["الضُّحَىٰ", 11, "Meccan"], ["الشَّرۡحِ", 8, "Meccan"], ["التِّينِ", 8, "Meccan"], ["العَلَقِ", 19, "Meccan"], ["القَدۡرِ", 5, "Meccan"], ["البَيِّنَةِ", 8, "Medinan"], ["الزَّلۡزَلَةِ", 8, "Medinan"], ["العَادِيَاتِ", 11, "Meccan"], ["القَارِعَةِ", 11, "Meccan"], ["التَّكَاثُرِ", 8, "Meccan"], ["العَصۡرِ", 3, "Meccan"], ["الهُمَزَةِ", 9, "Meccan"], ["الفِيلِ", 5, "Meccan"], ["قُرَيۡشٍ", 4, "Meccan"], ["المَاعُونِ", 7, "Meccan"], ["الكَوۡثَرِ", 3, "Meccan"], ["الكَافِرُونَ", 6, "Meccan"], ["النَّصۡرِ", 3, "Medinan"], ["المَسَدِ", 5, "Meccan"], ["الإِخۡلَاصِ", 4, "Meccan"], ["الفَلَقِ", 5, "Meccan"], ["النَّاسِ", 6, "Meccan"]];
+    /* [id, name, ayah-audio bitrate or 0, full-surah server or "",
+        missing surahs or null]
+       Named soothing voices first (إسلام صبحي، رعد الكردي، حسام الدين
+       عبادي، ماهر المعيقلي) — full-surah MP3 via mp3quran.net CDN,
+       حسام الدين عبادي via archive.org (HussamEddinAbadi, Hafs; he is
+       not on mp3quran), all verified live Range 206; ayah-by-ayah
+       audio via Islamic Network where the reciter exists there.
+       إسلام صبحي has 109 surahs (missing 37,39,40,45,65) and
+       حسام الدين عبادي 52 surahs in the source — UI says so honestly. */
+    var RECITERS = [
+      ["mp3:islam-sobhi", "إسلام صبحي", 0, "https://cdn.mp3quran.net/audio/islam-sobhi/r1/", [37, 39, 40, 45, 65]],
+      ["mp3:raad-kurdi", "رعد محمد الكردي", 0, "https://cdn.mp3quran.net/audio/raad-kurdi/r1/"],
+      ["mp3:hussam-abbadi", "حسام الدين عبادي", 0, "https://archive.org/download/HussamEddinAbadi/",
+        [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 33, 34, 35, 37, 39, 40, 41, 42, 43, 45, 46, 71, 73, 82, 83, 89, 90, 91, 92, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114]],
+      ["ar.mahermuaiqly", "ماهر المعيقلي", 128, "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/"],
+      ["ar.abdurrahmaansudais", "عبد الرحمن السديس", 192, "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"],
+      ["ar.saoodshuraym", "سعود الشريم", 64, "https://cdn.mp3quran.net/audio/saud-shuraim/r1/"],
+      ["mp3:yasser-dosari", "ياسر الدوسري", 0, "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"],
+      ["mp3:nasser-qatami", "ناصر القطامي", 0, "https://cdn.mp3quran.net/audio/nasser-qatami/r1/"],
+      ["ar.alafasy", "مشاري راشد العفاسي", 128, "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"],
+      ["mp3:saad-ghamdi", "سعد الغامدي", 0, "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/"],
+      /* Soothing voices requested by عبدالله (mp3quran, 114 surahs each,
+         verified live Range 206 on 001/018/036/067/114). */
+      ["mp3:mansour-salimi", "منصور السالمي", 0, "https://cdn.mp3quran.net/audio/mansour-salimi/r1/"],
+      ["mp3:omar-duraiwiz", "عمر الدريويز", 0, "https://cdn.mp3quran.net/audio/omar-duraiwiz/r1/"],
+      ["mp3:ahmad-nufais", "أحمد النفيس", 0, "https://cdn.mp3quran.net/audio/ahmad-nufais/r1/"],
+      ["mp3:muhammad-luhaidan", "محمد اللحيدان", 0, "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/"],
+      ["mp3:khalid-jalil", "خالد الجليل", 0, "https://cdn.mp3quran.net/audio/khalid-jalil/r1/"],
+      ["mp3:idrees-abkar", "إدريس أبكر", 0, "https://cdn.mp3quran.net/audio/idrees-abkar/r1/"],
+      ["mp3:tawfeeq-sayegh", "توفيق الصايغ", 0, "https://cdn.mp3quran.net/audio/tawfeeq-sayegh/r1/"],
+      ["mp3:ali-jaber", "علي جابر", 0, "https://cdn.mp3quran.net/audio/ali-jaber/r1/"],
+      ["mp3:noreen-siddiq", "نورين محمد صديق", 0, "https://cdn.mp3quran.net/audio/noreen-siddiq/r1/"],
+      ["mp3:zain-ahmad", "الزين محمد أحمد", 0, "https://cdn.mp3quran.net/audio/zain-ahmad/r1/"],
+      ["mp3:abdullah-mousa", "عبدالله الموسى", 0, "https://cdn.mp3quran.net/audio/abdullah-mousa/r1/"],
+      ["mp3:fares-abbad", "فارس عباد", 0, "https://cdn.mp3quran.net/audio/fares-abbad/r1/"],
+      ["ar.abdulbasitmurattal", "عبد الباسط عبد الصمد (مرتل)", 192, ""],
+      ["ar.husary", "محمود خليل الحصري", 128, ""],
+      ["ar.minshawi", "محمد صديق المنشاوي", 128, ""],
+      ["ar.ahmedajamy", "أحمد بن علي العجمي", 128, ""],
+      ["ar.hanirifai", "هاني الرفاعي", 192, ""],
+      ["ar.ibrahimakhbar", "إبراهيم الأخضر", 32, ""],
+      ["ar.parhizgar", "شهريار برهيزكار", 48, ""],
+      ["ar.aymanswoaid", "أيمن سويد", 64, ""],
+      ["ar.shaatree", "أبو بكر الشاطري", 128, ""],
+      ["ar.hudhaify", "علي بن عبد الرحمن الحذيفي", 128, ""],
+      ["ar.muhammadayyoub", "محمد أيوب", 128, ""],
+      ["ar.abdullahbasfar", "عبد الله بصفر", 192, ""],
+      ["ar.muhammadjibreel", "محمد جبريل", 128, ""]
+    ];
+    /* Ahl as-Sunnah tafsirs, Saudi references first: التفسير الميسر
+       (مجمع الملك فهد), السعدي, ابن كثير via Quran.com API; الجلالين
+       والقرطبي والبغوي via AlQuran Cloud. No non-Sunni editions. */
+    var TAFSIRS = [
+      ["qc:16", "التفسير الميسر — مجمع الملك فهد"],
+      ["qc:91", "تفسير السعدي"],
+      ["qc:14", "تفسير ابن كثير"],
+      ["aq:ar.jalalayn", "تفسير الجلالين"],
+      ["aq:ar.qurtubi", "تفسير القرطبي"],
+      ["aq:ar.baghawi", "تفسير البغوي"],
+      ["qc:15", "تفسير الطبري"]
+    ];
+    var HADITH_BOOKS = [
+      ["ara-bukhari", "صحيح البخاري", ["Revelation", "Belief", "Knowledge", "Ablutions (Wudu')", "Bathing (Ghusl)", "Menstrual Periods", "Rubbing hands and feet with dust (Tayammum)", "Prayers (Salat)", "Times of the Prayers", "Call to Prayers (Adhaan)", "Friday Prayer", "Fear Prayer", "The Two Festivals (Eids)", "Witr Prayer", "Invoking Allah for Rain (Istisqaa)", "Eclipses", "Prostration During Recital of Qur'an", "Shortening the Prayers (At-Taqseer)", "Prayer at Night (Tahajjud)", "Virtues of Prayer at Masjid Makkah and Madinah", "Actions while Praying", "Forgetfulness in Prayer", "Funerals (Al-Janaa'iz)", "Obligatory Charity Tax (Zakat)", "Hajj (Pilgrimage)", "`Umrah (Minor pilgrimage)", "Pilgrims Prevented from Completing the Pilgrimage", "Penalty of Hunting while on Pilgrimage", "Virtues of Madinah", "Fasting", "Praying at Night in Ramadaan (Taraweeh)", "Virtues of the Night of Qadr", "Retiring to a Mosque for Remembrance of Allah (I'tikaf)", "Sales and Trade", "Sales in which a Price is paid for Goods to be Delivered Later (As-Salam)", "Shuf'a", "Hiring", "Transferance of a Debt from One Person to Another (Al-Hawaala)", "Kafalah", "Representation, Authorization, Business by Proxy", "Agriculture", "Distribution of Water", "Loans, Payment of Loans, Freezing of Property, Bankruptcy", "Khusoomaat", "Lost Things Picked up by Someone (Luqatah)", "Oppressions", "Partnership", "Mortgaging", "Manumission of Slaves", "Makaatib", "Gifts", "Witnesses", "Peacemaking", "Conditions", "Wills and Testaments (Wasaayaa)", "Fighting for the Cause of Allah (Jihaad)", "One-fifth of Booty to the Cause of Allah (Khumus)", "Jizyah and Mawaada'ah", "Beginning of Creation", "Prophets", "Virtues and Merits of the Prophet (pbuh) and his Companions", "Companions of the Prophet", "Merits of the Helpers in Madinah (Ansaar)", "Military Expeditions led by the Prophet (pbuh) (Al-Maghaazi)", "Prophetic Commentary on the Qur'an (Tafseer of the Prophet (pbuh))", "Virtues of the Qur'an", "Wedlock, Marriage (Nikaah)", "Divorce", "Supporting the Family", "Food, Meals", "Sacrifice on Occasion of Birth (`Aqiqa)", "Hunting, Slaughtering", "Al-Adha Festival Sacrifice (Adaahi)", "Drinks", "Patients", "Medicine", "Dress", "Good Manners and Form (Al-Adab)", "Asking Permission", "Invocations", "To make the Heart Tender (Ar-Riqaq)", "Divine Will (Al-Qadar)", "Oaths and Vows", "Expiation for Unfulfilled Oaths", "Laws of Inheritance (Al-Faraa'id)", "Limits and Punishments set by Allah (Hudood)", "Blood Money (Ad-Diyat)", "Apostates", "(Statements made under) Coercion", "Tricks", "Interpretation of Dreams", "Afflictions and the End of the World", "Judgments (Ahkaam)", "Wishes", "Accepting Information Given by a Truthful Person", "Holding Fast to the Qur'an and Sunnah", "Oneness, Uniqueness of Allah (Tawheed)"]],
+      ["ara-muslim", "صحيح مسلم", ["The Book of Faith", "The Book of Purification", "The Book of Menstruation", "The Book of Prayers ", "The Book of Mosques and Places of Prayer", "The Book of Prayer - Travellers", "The Book of Prayer - Friday", "The Book of Prayer - Two Eids", "The Book of Prayer - Rain", "The Book of Prayer - Eclipses", "The Book of Prayer - Funerals", "The Book of Zakat", "The Book of Fasting ", "The Book of I'tikaf", "The Book of Pilgrimage", "The Book of Marriage", "The Book of Suckling", "The Book of Divorce ", "The Book of Invoking Curses", "The Book of Emancipating Slaves", "The Book of Transactions", "The Book of Musaqah", "The Book of the Rules of Inheritance", "The Book of Gifts", "The Book of Wills", "The Book of Vows", "The Book of Oaths", "The Book of Oaths, Muharibin, Qasas (Retaliation), and Diyat (Blood Money)", "The Book of Legal Punishments", "The Book of Judicial Decisions", "The Book of Lost Property", "The Book of Jihad and Expeditions", "The Book on Government", "The Book of Hunting, Slaughter, and what may be Eaten", "The Book of Sacrifices", "The Book of Drinks", "The Book of Clothes and Adornment", "The Book of Manners and Etiquette", "The Book of Greetings", "The Book Concerning the Use of Correct Words", "The Book of Poetry", "The Book of Dreams", "The Book of Virtues", "The Book of the Merits of the Companions", "The Book of Virtue, Enjoining Good Manners, and Joining of the Ties of Kinship", "The Book of Destiny", "The Book of Knowledge", "The Book Pertaining to the Remembrance of Allah, Supplication, Repentance and Seeking Forgiveness ", "The Book of Heart-Melting Traditions", "The Book of Repentance", "Characteristics of The Hypocrites And Rulings Concerning Them", "Characteristics of the Day of Judgment, Paradise, and Hell", "The Book of Paradise, its Description, its Bounties and its Inhabitants", "The Book of Tribulations and Portents of the Last Hour", "The Book of Zuhd and Softening of Hearts ", "The Book of Commentary on the Qur'an"]],
+      ["ara-abudawud", "سنن أبي داود", ["Purification (Kitab Al-Taharah)", "Prayer (Kitab Al-Salat)", "The Book Of The Prayer For Rain (Kitab al-Istisqa')", "Prayer (Kitab Al-Salat): Detailed Rules of Law about the Prayer during Journey", "Prayer (Kitab Al-Salat): Voluntary Prayers", "Prayer (Kitab Al-Salat): Detailed Injunctions about Ramadan", "Prayer (Kitab Al-Salat): Prostration while reciting the Qur'an", "Prayer (Kitab Al-Salat): Detailed Injunctions about Witr", "Zakat (Kitab Al-Zakat)", "The Book of Lost and Found Items", "The Rites of Hajj (Kitab Al-Manasik Wa'l-Hajj)", "Marriage (Kitab Al-Nikah)", "Divorce (Kitab Al-Talaq)", "Fasting (Kitab Al-Siyam)", "Jihad (Kitab Al-Jihad)", "Sacrifice (Kitab Al-Dahaya)", "Game (Kitab Al-Said)", "Wills (Kitab Al-Wasaya)", "Shares of Inheritance (Kitab Al-Fara'id)", "Tribute, Spoils, and Rulership (Kitab Al-Kharaj, Wal-Fai' Wal-Imarah)", "Funerals (Kitab Al-Jana'iz)", "Oaths and Vows (Kitab Al-Aiman Wa Al-Nudhur)", "Commercial Transactions (Kitab Al-Buyu)", "Wages (Kitab Al-Ijarah)", "The Office of the Judge (Kitab Al-Aqdiyah)", "Knowledge (Kitab Al-Ilm)", "Drinks (Kitab Al-Ashribah)", "Foods (Kitab Al-At'imah)", "Medicine (Kitab Al-Tibb)", "Divination and Omens (Kitab Al-Kahanah Wa Al-Tatayyur)", "The Book of Manumission of Slaves", "Dialects and Readings of the Qur'an (Kitab Al-Huruf Wa Al-Qira'at)", "Hot Baths (Kitab Al-Hammam)", "Clothing (Kitab Al-Libas)", "Combing the Hair (Kitab Al-Tarajjul)", "Signet-Rings (Kitab Al-Khatam)", "Trials and Fierce Battles (Kitab Al-Fitan Wa Al-Malahim)", "The Promised Deliverer (Kitab Al-Mahdi)", "Battles (Kitab Al-Malahim)", "Prescribed Punishments (Kitab Al-Hudud)", "Types of Blood-Wit (Kitab Al-Diyat)", "Model Behavior of the Prophet (Kitab Al-Sunnah)", "General Behavior (Kitab Al-Adab)"]],
+      ["ara-tirmidhi", "جامع الترمذي", ["The Book on Purification", "The Book on Salat (Prayer)", "The Book on Al-Witr", "The Book on the Day of Friday", "The Book on the Two Eids", "The Book on Traveling", "The Book on Zakat", "The Book on Fasting", "The Book on Hajj", "The Book on Jana''iz (Funerals)", "The Book on Marriage", "The Book on Suckling", "The Book on Divorce and Li'an", "The Book on Business", "The Chapters On Judgements From The Messenger of Allah", "The Book on Blood Money", "The Book on Legal Punishments (Al-Hudud)", "The Book on Hunting", "The Book on Sacrifices", "The Book on Vows and Oaths", "The Book on Military Expeditions", "The Book on Virtues of Jihad", "The Book on Jihad", "The Book on Clothing", "The Book on Food", "The Book on Drinks", "Chapters on Righteousness And Maintaining Good Relations With Relatives", "Chapters on Medicine", "Chapters On Inheritance", "Chapters On Wasaya (Wills and Testament)", "Chapters On Wala' And Gifts", "Chapters On Al-Qadar", "Chapters On Al-Fitan", "Chapters On Dreams", "Chapters On Witnesses", "Chapters On Zuhd", "Chapters on the description of the Day of Judgement, Ar-Riqaq, and Al-Wara'", "Chapters on the description of Paradise", "The Book on the Description of Hellfire", "The Book on Faith", "Chapters on Knowledge", "Chapters on Seeking Permission", "Chapters on Manners", "Chapters on Parables", "Chapters on The Virtues of the Qur'an", "Chapters on Recitation", "Chapters on Tafsir", "Chapters on Supplication", "Chapters on Virtues"]],
+      ["ara-nasai", "سنن النسائي", ["The Book of Purification", "The Book of Water", "The Book of Menstruation and Istihadah", "The Book of Ghusl and Tayammum", "The Book of Salah", "The Book of the Times (of Prayer)", "The Book of the Adhan (The Call to Prayer)", "The Book of the Masjids", "The Book of the Qiblah", "The Book of Leading the Prayer (Al-Imamah)", "The Book of the Commencement of the Prayer", "The Book of The At-Tatbiq (Clasping One's Hands Together)", "The Book of Forgetfulness (In Prayer)", "The Book of Jumu'ah (Friday Prayer)", "The Book of Shortening the Prayer When Traveling", "The Book of Eclipses", "The Book of Praying for Rain (Al-Istisqa')", "The Book of the Fear Prayer", "The Book of the Prayer for the Two 'Eids", "The Book of Qiyam Al-Lail (The Night Prayer) and Voluntary Prayers During the Day", "The Book of Funerals", "The Book of Fasting", "The Book of Zakah", "The Book of Hajj", "The Book of Jihad", "The Book of Marriage", "The Book of Divorce", "The Book of Horses, Races and Shooting", "The Book of Endowments", "The Book of Wills", "The Book of Presents", "The Book of Gifts", "The Book of ar-Ruqba", "The Book of 'Umra", "The Book of Agriculture", "The Book of the Kind Treatment of Women", "The Book of Fighting [The Prohibition of Bloodshed]", "The Book of Distribution of Al-Fay'", "The Book of al-Bay'ah", "The Book of al-'Aqiqah", "The Book of al-Fara' and al-'Atirah", "The Book of Hunting and Slaughtering", "The Book of ad-Dahaya (Sacrifices)", "The Book of Financial Transactions", "The Book of Oaths (qasamah), Retaliation and Blood Money", "The Book of Cutting off the Hand of the Thief", "The Book Of Faith and its Signs", "The Book of Adornment", "The Book of the Etiquette of Judges", "The Book of Seeking Refuge with Allah", "The Book of Drinks"]],
+      ["ara-ibnmajah", "سنن ابن ماجه", ["The Book of Purification and its Sunnah", "The Book of the Prayer", "The Book of the Adhan and the Sunnah Regarding It", "The Book On The Mosques And The Congregations", "Establishing the Prayer and the Sunnah Regarding Them", "Chapters Regarding Funerals", "Fasting", "The Chapters Regarding Zakat", "The Chapters on Marriage", "The Chapters on Divorce", "The Chapters on Expiation", "The Chapters on Business Transactions", "The Chapters on Rulings", "The Chapters on Gifts", "The Chapters on Charity", "The Chapters on Pawning", "The Chapters on Pre-emption", "The Chapters on Lost Property", "The Chapters on Manumission (of Slaves)", "The Chapters on Legal Punishments", "The Chapters on Blood Money", "The Chapters on Wills", "Chapters on Shares of Inheritance", "The Chapters on Jihad", "Chapters on Hajj Rituals", "Chapters on Sacrifices", "Chapters on Slaughtering", "Chapters on Hunting", " Chapters on Food", "Chapters on Drinks", "Chapters on Medicine", "Chapters on Dress", "Etiquette", "Supplication", "Interpretation of Dreams", "Tribulations", "Zuhd"]],
+      ["ara-malik", "موطأ مالك", ["The Times of Prayer", "Purity", "Prayer", "Forgetfulness in Prayer", "Jumu'a", "Prayer in Ramadan", "Tahajjud", "Prayer in Congregation", "Shortening the Prayer", "The Two 'Ids", "The Fear Prayer", "The Eclipse Prayer", "Asking for Rain", "The Qibla", "The Qur'an", "Burials", "Zakat", "Fasting", "I'tikaf in Ramadan", "Hajj", "Jihad", "Vows and Oaths", "Sacrificial Animals", "Slaughtering Animals", "Game", "The 'Aqiqa", "Fara'id", "Marriage", "Divorce", "Suckling", "Business Transactions", "Qirad", "Sharecropping", "Renting Land", "Pre-emption in Property", "Judgements", "Wills and Testaments", "Setting Free and Wala'", "The Mukatab", "The Mudabbar", "Hudud", "Drinks", "Blood-Money", "The Oath of Qasama", "Madina", "The Decree", "Good Character", "Dress", "The Description of the Prophet, may Allah Bless Him and Grant Him Peace", "The Evil Eye", "Hair", "Visions", "Greetings", "General Subjects", "The Oath of Allegiance", "Speech", "Jahannam", "Sadaqa", "Knowledge", "The Supplication of the Unjustly Wronged", "The Names of the Prophet, may Allah Bless Him and Grant Him Peace"]],
+      ["ara-nawawi", "الأربعون النووية", ["Forty Hadith of an-Nawawi"]]
+    ];
+    var BOOKS = [
+      ["رياض الصالحين", "للإمام النووي — أبواب في الأخلاق والعبادات", "https://sunnah.com/riyadussalihin"],
+      ["حصن المسلم", "أذكار وأدعية من الكتاب والسنة", "https://www.hisnmuslim.com/"],
+      ["الأربعون النووية", "٤٢ حديثاً — يقرأ هنا في تبويب الحديث", "hadith:ara-nawawi"],
+      ["صحيح البخاري", "يقرأ هنا في تبويب الحديث", "hadith:ara-bukhari"],
+      ["صحيح مسلم", "يقرأ هنا في تبويب الحديث", "hadith:ara-muslim"],
+      ["التفسير الميسر", "يقرأ هنا في تبويب التفسير", "tafsir:qc:16"],
+      ["الموسوعة الحديثية — الدرر السنية", "بحث وتخريج الأحاديث", "https://dorar.net/hadith"],
+      ["مكتبة إسلام ويب", "كتب إسلامية في التفسير والحديث والفقه والسيرة", "https://www.islamweb.net/ar/library/index.php"],
+      ["القرآن الكريم — Quran.com", "مصحف وتفسير وتلاوات", "https://quran.com/ar"]
+    ];
+    var API = "https://api.alquran.cloud/v1";
+    var HAPI = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/";
+    function lsGet(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function fetchJSON(url, cacheKey) {
+      if (cacheKey) { var c = lsGet(cacheKey); if (c) return Promise.resolve(c); }
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).then(function (d) { if (cacheKey) lsSet(cacheKey, d); return d; });
+    }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function arNum(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.id = "pwaQuran";
+    btn.textContent = "📖 القرآن الكريم";
+    btn.setAttribute("aria-haspopup", "dialog");
+    document.body.appendChild(btn);
+
+    var panel = document.createElement("div");
+    panel.id = "qlib"; panel.hidden = true;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "القرآن الكريم والمكتبة الإسلامية");
+    panel.innerHTML =
+      '<div class="qhead">' +
+        '<div class="qtitle">📖 القرآن الكريم والمكتبة الإسلامية</div>' +
+        '<button type="button" class="qx" aria-label="إغلاق">✕ إغلاق</button>' +
+      '</div>' +
+      '<div class="qtabs" role="tablist">' +
+        '<button type="button" data-tab="quran" class="on">القرآن</button>' +
+        '<button type="button" data-tab="tafsir">التفسير</button>' +
+        '<button type="button" data-tab="hadith">الحديث</button>' +
+        '<button type="button" data-tab="books">كتب دينية</button>' +
+      '</div>' +
+      '<div class="qbody"></div>' +
+      '<div class="qfoot">المصادر من مراجع أهل السنة والجماعة: نص المصحف بالرسم العثماني (مجمع الملك فهد / Tanzil عبر AlQuran Cloud)، التفسير الميسر والسعدي وابن كثير عبر Quran.com، التلاوات من mp3quran.net وIslamic Network وarchive.org (حسام الدين عبادي)، الحديث من hadith-api، وروابط الكتب من sunnah.com والدرر السنية وإسلام ويب. ' +
+      'النصوص المقروءة تُحفظ على الجهاز لإعادة قراءتها دون نت، والتلاوة الصوتية تحتاج إنترنت.</div>';
+    document.body.appendChild(panel);
+    var body = panel.querySelector(".qbody");
+    var audio = new Audio();
+    audio.preload = "auto";
+    var state = {
+      tab: "quran", surah: null, ayahs: [], globalStart: 1,
+      reciter: lsGet("qReciter") || "ar.alafasy",
+      tafsir: lsGet("qTafsir") || "qc:16",
+      font: lsGet("qFont") || 30,
+      playing: -1, continuous: false,
+      hbook: null, hsection: null, hdata: null
+    };
+
+    function reciterOf(id) {
+      for (var i = 0; i < RECITERS.length; i++) if (RECITERS[i][0] === id) return RECITERS[i];
+      return RECITERS[2];
+    }
+    function reciterBitrate(id) { return reciterOf(id)[2]; }
+    function audioURL(globalAyah) {
+      return "https://cdn.islamic.network/quran/audio/" + reciterBitrate(state.reciter) +
+        "/" + state.reciter + "/" + globalAyah + ".mp3";
+    }
+    function stopAudio() {
+      audio.pause(); state.playing = -1; state.continuous = false; paintPlayer();
+    }
+    function playSurahFile() {
+      var r = reciterOf(state.reciter);
+      if (r[4] && r[4].indexOf(state.surah) !== -1) {
+        body.insertAdjacentHTML("afterbegin",
+          '<div class="qerr">تلاوة ' + esc(r[1]) + ' لهذه السورة غير متوفرة في المصدر (متوفرة ' +
+          arNum(114 - r[4].length) + ' سورة) — اختر قارئاً آخر لهذه السورة.</div>');
+        return;
+      }
+      state.playing = 0; state.continuous = false;
+      audio.src = r[3] + ("00" + state.surah).slice(-3) + ".mp3";
+      audio.play().catch(function () {
+        body.insertAdjacentHTML("afterbegin",
+          '<div class="qerr">تعذّر تشغيل الصوت — التلاوة تحتاج اتصالاً بالإنترنت.</div>');
+      });
+      lsSet("qLastRead", { surah: state.surah, ayah: 1 });
+      paintPlayer();
+    }
+    function playAyah(idx, continuous) {
+      if (!state.ayahs.length || idx < 0 || idx >= state.ayahs.length) { stopAudio(); return; }
+      if (!reciterBitrate(state.reciter)) { playSurahFile(); return; }
+      state.playing = idx; state.continuous = !!continuous;
+      audio.src = audioURL(state.globalStart + idx);
+      audio.play().catch(function () {
+        body.insertAdjacentHTML("afterbegin",
+          '<div class="qerr">تعذّر تشغيل الصوت — التلاوة تحتاج اتصالاً بالإنترنت.</div>');
+      });
+      lsSet("qLastRead", { surah: state.surah, ayah: idx + 1 });
+      paintPlayer();
+      var el = body.querySelector('[data-ayah="' + idx + '"]');
+      if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    audio.addEventListener("ended", function () {
+      if (state.continuous && state.playing + 1 < state.ayahs.length) playAyah(state.playing + 1, true);
+      else { state.playing = -1; state.continuous = false; paintPlayer(); }
+    });
+    function paintPlayer() {
+      body.querySelectorAll(".qayah").forEach(function (el, i) {
+        el.classList.toggle("playing", i === state.playing);
+      });
+      var pp = body.querySelector(".qplaypause");
+      if (pp) pp.textContent = state.playing >= 0 && !audio.paused ? "⏸ إيقاف مؤقت" : "▶ تشغيل السورة";
+      var now = body.querySelector(".qnow");
+      if (now) now.textContent = state.playing >= 0
+        ? "الآية " + arNum(state.playing + 1) + " من " + arNum(state.ayahs.length) : "";
+    }
+
+    /* ----- Quran tab ----- */
+    function surahOptions(sel) {
+      return SURAHS.map(function (s, i) {
+        return '<option value="' + (i + 1) + '"' + (i + 1 === sel ? " selected" : "") + ">" +
+          arNum(i + 1) + " — سورة " + esc(s[0]) + "</option>";
+      }).join("");
+    }
+    function showSurahList() {
+      stopAudio(); state.surah = null; state.ayahs = [];
+      var last = lsGet("qLastRead");
+      var html = '<div class="qtools"><input type="search" class="qsearch" placeholder="ابحث باسم السورة أو رقمها…" aria-label="بحث عن سورة">' +
+        (last ? '<button type="button" class="qbtn qresume">↩ متابعة: سورة ' +
+          esc(SURAHS[last.surah - 1][0]) + " آية " + arNum(last.ayah) + "</button>" : "") +
+        "</div><div class=\"qgrid\">";
+      SURAHS.forEach(function (s, i) {
+        html += '<button type="button" class="qsurah" data-surah="' + (i + 1) + '">' +
+          '<span class="qnum">' + arNum(i + 1) + '</span><span class="qsname">سورة ' + esc(s[0]) + "</span>" +
+          '<span class="qsmeta">' + (s[2] === "Meccan" ? "مكية" : "مدنية") + " • " + arNum(s[1]) + " آية</span></button>";
+      });
+      body.innerHTML = html + "</div>";
+      body.querySelector(".qsearch").addEventListener("input", function (e) {
+        var q = e.target.value.trim();
+        body.querySelectorAll(".qsurah").forEach(function (el) {
+          var n = +el.getAttribute("data-surah");
+          var show = !q || String(n) === q || SURAHS[n - 1][0].indexOf(q) !== -1 ||
+            ("سورة " + SURAHS[n - 1][0]).indexOf(q) !== -1;
+          el.style.display = show ? "" : "none";
+        });
+      });
+      body.querySelectorAll(".qsurah").forEach(function (el) {
+        el.addEventListener("click", function () { openSurah(+el.getAttribute("data-surah")); });
+      });
+      var resume = body.querySelector(".qresume");
+      if (resume) resume.addEventListener("click", function () { openSurah(last.surah, last.ayah); });
+    }
+    function openSurah(n, gotoAyah) {
+      state.surah = n;
+      body.innerHTML = '<div class="qload">جارٍ تحميل سورة ' + esc(SURAHS[n - 1][0]) + "…</div>";
+      fetchJSON(API + "/surah/" + n + "/quran-uthmani", "qSurah" + n).then(function (d) {
+        var data = d.data;
+        state.ayahs = data.ayahs;
+        state.globalStart = data.ayahs[0].number;
+        var recOpts = RECITERS.map(function (r) {
+          return '<option value="' + r[0] + '"' + (r[0] === state.reciter ? " selected" : "") + ">" + esc(r[1]) + "</option>";
+        }).join("");
+        var html = '<div class="qtools">' +
+          '<button type="button" class="qbtn qback">→ كل السور</button>' +
+          '<select class="qsel qreciter" aria-label="القارئ">' + recOpts + "</select>" +
+          '<button type="button" class="qbtn qplaypause">▶ تشغيل السورة</button>' +
+          '<button type="button" class="qbtn qprev">⏮ الآية السابقة</button>' +
+          '<button type="button" class="qbtn qnext">الآية التالية ⏭</button>' +
+          '<button type="button" class="qbtn qfontdec" aria-label="تصغير الخط">أ−</button>' +
+          '<button type="button" class="qbtn qfontinc" aria-label="تكبير الخط">أ+</button>' +
+          '<span class="qnow"></span></div>' +
+          '<h2 class="qsurahhead">سورة ' + esc(SURAHS[n - 1][0]) + "</h2>" +
+          (n !== 1 && n !== 9 ? '<div class="qbasmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>' : "") +
+          '<div class="qtext" style="font-size:' + state.font + 'px">';
+        data.ayahs.forEach(function (a, i) {
+          var text = a.text.replace(/^\ufeff/, "");
+          if (i === 0 && n !== 1) /* strip embedded basmala, shown as heading */
+            text = text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\s*/, "");
+          html += '<span class="qayah" data-ayah="' + i + '" tabindex="0" role="button" ' +
+            'title="اضغط للاستماع — واضغط مطولاً أو زر التفسير للتفسير">' + esc(text) +
+            ' <span class="qayahnum">﴿' + arNum(a.numberInSurah) + "﴾</span></span> " +
+            '<button type="button" class="qtafsirbtn" data-tafsir="' + i + '" title="تفسير الآية">📚</button> ';
+        });
+        body.innerHTML = html + "</div>" +
+          '<div class="qhint">اضغط الآية لسماعها بصوت القارئ المختار (أو تشغيل السورة كاملة إن لم تتوفر تلاوة آية آية لهذا القارئ)، وزر 📚 لقراءة تفسيرها. التلاوات بأصوات قراء متقنين بالتجويد، ويتتبع التظليل الآية المقروءة حيث تتوفر تلاوة آية آية.</div>';
+        body.querySelector(".qback").addEventListener("click", showSurahList);
+        body.querySelector(".qreciter").addEventListener("change", function (e) {
+          state.reciter = e.target.value; lsSet("qReciter", state.reciter);
+          if (state.playing >= 0) playAyah(state.playing, state.continuous);
+        });
+        body.querySelector(".qplaypause").addEventListener("click", function () {
+          if (state.playing >= 0 && !audio.paused) { audio.pause(); paintPlayer(); }
+          else if (state.playing >= 0 && audio.paused && audio.src) { audio.play().catch(function () {}); paintPlayer(); }
+          else playAyah(0, true);
+        });
+        body.querySelector(".qprev").addEventListener("click", function () {
+          playAyah(Math.max(0, (state.playing < 0 ? 0 : state.playing - 1)), state.continuous);
+        });
+        body.querySelector(".qnext").addEventListener("click", function () {
+          playAyah(Math.min(state.ayahs.length - 1, state.playing + 1), state.continuous);
+        });
+        function setFont(f) {
+          state.font = Math.min(48, Math.max(20, f)); lsSet("qFont", state.font);
+          body.querySelector(".qtext").style.fontSize = state.font + "px";
+        }
+        body.querySelector(".qfontinc").addEventListener("click", function () { setFont(state.font + 2); });
+        body.querySelector(".qfontdec").addEventListener("click", function () { setFont(state.font - 2); });
+        body.querySelectorAll(".qayah").forEach(function (el) {
+          el.addEventListener("click", function () { playAyah(+el.getAttribute("data-ayah"), true); });
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playAyah(+el.getAttribute("data-ayah"), true); }
+          });
+        });
+        body.querySelectorAll(".qtafsirbtn").forEach(function (el) {
+          el.addEventListener("click", function () {
+            showTafsir(n, +el.getAttribute("data-tafsir") + 1);
+          });
+        });
+        if (gotoAyah && gotoAyah > 1) {
+          var target = body.querySelector('[data-ayah="' + (gotoAyah - 1) + '"]');
+          if (target) { target.classList.add("playing"); target.scrollIntoView({ block: "center" }); }
+        }
+        lsSet("qLastRead", { surah: n, ayah: gotoAyah || 1 });
+      }).catch(function () {
+        body.innerHTML = '<div class="qerr">تعذّر تحميل السورة — تحقق من الاتصال بالإنترنت ثم أعد المحاولة.</div>' +
+          '<button type="button" class="qbtn qback">→ كل السور</button>';
+        body.querySelector(".qback").addEventListener("click", showSurahList);
+      });
+    }
+
+    /* ----- Tafsir tab ----- */
+    function showTafsir(surah, ayah) {
+      switchTab("tafsir");
+      surah = surah || state.surah || 2; ayah = ayah || 255;
+      if (ayah > SURAHS[surah - 1][1]) ayah = 1;
+      var tOpts = TAFSIRS.map(function (t) {
+        return '<option value="' + t[0] + '"' + (t[0] === state.tafsir ? " selected" : "") + ">" + esc(t[1]) + "</option>";
+      }).join("");
+      body.innerHTML = '<div class="qtools">' +
+        '<select class="qsel qtsurah" aria-label="السورة">' + surahOptions(surah) + "</select>" +
+        '<label>الآية <input type="number" class="qtayah" min="1" max="' + SURAHS[surah - 1][1] +
+        '" value="' + ayah + '"></label>' +
+        '<select class="qsel qttafsir" aria-label="كتاب التفسير">' + tOpts + "</select>" +
+        '<button type="button" class="qbtn qtgo">عرض التفسير</button>' +
+        '<button type="button" class="qbtn qtprev">الآية السابقة</button>' +
+        '<button type="button" class="qbtn qtnext">الآية التالية</button></div>' +
+        '<div class="qtafsirbody"><div class="qload">جارٍ التحميل…</div></div>';
+      function load() {
+        var s = +body.querySelector(".qtsurah").value;
+        var a = Math.min(SURAHS[s - 1][1], Math.max(1, +body.querySelector(".qtayah").value || 1));
+        body.querySelector(".qtayah").value = a;
+        state.tafsir = body.querySelector(".qttafsir").value; lsSet("qTafsir", state.tafsir);
+        var out = body.querySelector(".qtafsirbody");
+        out.innerHTML = '<div class="qload">جارٍ التحميل…</div>';
+        var tafsirPromise;
+        if (state.tafsir.indexOf("qc:") === 0) {
+          tafsirPromise = fetchJSON("https://api.quran.com/api/v4/tafsirs/" +
+            state.tafsir.slice(3) + "/by_ayah/" + s + ":" + a,
+            "qTafsir" + state.tafsir + ":" + s + ":" + a).then(function (d) {
+              var tmp = document.createElement("div");
+              tmp.innerHTML = (d.tafsir && d.tafsir.text) || "";
+              return { data: { text: tmp.textContent } };
+            });
+        } else {
+          tafsirPromise = fetchJSON(API + "/ayah/" + s + ":" + a + "/" + state.tafsir.slice(3),
+            "qTafsir" + state.tafsir + ":" + s + ":" + a);
+        }
+        Promise.all([
+          fetchJSON(API + "/ayah/" + s + ":" + a + "/quran-uthmani", "qAyah" + s + ":" + a),
+          tafsirPromise
+        ]).then(function (res) {
+          var tname = TAFSIRS.filter(function (t) { return t[0] === state.tafsir; })[0][1];
+          out.innerHTML = '<h2 class="qsurahhead">سورة ' + esc(SURAHS[s - 1][0]) +
+            " — الآية " + arNum(a) + "</h2>" +
+            '<div class="qayahtext">' + esc(res[0].data.text) + "</div>" +
+            '<h3 class="qtafsirname">' + esc(tname) + "</h3>" +
+            '<div class="qtafsirtext">' + esc(res[1].data.text) + "</div>";
+        }).catch(function () {
+          out.innerHTML = '<div class="qerr">تعذّر تحميل التفسير — تحقق من الاتصال بالإنترنت.</div>';
+        });
+      }
+      body.querySelector(".qtgo").addEventListener("click", load);
+      body.querySelector(".qttafsir").addEventListener("change", load);
+      body.querySelector(".qtsurah").addEventListener("change", function (e) {
+        body.querySelector(".qtayah").max = SURAHS[+e.target.value - 1][1];
+        body.querySelector(".qtayah").value = 1; load();
+      });
+      body.querySelector(".qtprev").addEventListener("click", function () {
+        var inp = body.querySelector(".qtayah");
+        inp.value = Math.max(1, (+inp.value || 1) - 1); load();
+      });
+      body.querySelector(".qtnext").addEventListener("click", function () {
+        var inp = body.querySelector(".qtayah");
+        inp.value = (+inp.value || 1) + 1; load();
+      });
+      load();
+    }
+
+    /* ----- Hadith tab ----- */
+    function showHadithBooks() {
+      switchTab("hadith"); state.hbook = null;
+      var html = '<div class="qgrid">';
+      HADITH_BOOKS.forEach(function (b) {
+        html += '<button type="button" class="qsurah" data-book="' + b[0] + '">' +
+          '<span class="qsname">' + esc(b[1]) + '</span>' +
+          '<span class="qsmeta">' + arNum(b[2].length) + " كتاباً / باباً</span></button>";
+      });
+      body.innerHTML = html + "</div>" +
+        '<div class="qhint">اختر الكتاب ثم الباب، وستُحمَّل الأحاديث بالعربية. البحث داخل الباب المحمَّل متاح.</div>';
+      body.querySelectorAll("[data-book]").forEach(function (el) {
+        el.addEventListener("click", function () { showHadithSections(el.getAttribute("data-book")); });
+      });
+    }
+    function bookOf(id) { return HADITH_BOOKS.filter(function (b) { return b[0] === id; })[0]; }
+    function showHadithSections(id) {
+      state.hbook = id;
+      var b = bookOf(id);
+      var html = '<div class="qtools"><button type="button" class="qbtn qback">→ كل كتب الحديث</button>' +
+        '<strong class="qbookname">' + esc(b[1]) + "</strong></div><div class=\"qgrid\">";
+      b[2].forEach(function (name, i) {
+        html += '<button type="button" class="qsurah" data-sec="' + (i + 1) + '">' +
+          '<span class="qnum">' + arNum(i + 1) + '</span><span class="qsname" dir="auto">' + esc(name) + "</span></button>";
+      });
+      body.innerHTML = html + "</div>";
+      body.querySelector(".qback").addEventListener("click", showHadithBooks);
+      body.querySelectorAll("[data-sec]").forEach(function (el) {
+        el.addEventListener("click", function () { openHadithSection(id, +el.getAttribute("data-sec")); });
+      });
+    }
+    function openHadithSection(id, sec) {
+      switchTab("hadith"); state.hbook = id; state.hsection = sec;
+      var b = bookOf(id);
+      body.innerHTML = '<div class="qload">جارٍ تحميل ' + esc(b[1]) + "…</div>";
+      fetchJSON(HAPI + id + "/sections/" + sec + ".min.json", "qHadith" + id + ":" + sec)
+        .then(function (d) {
+          state.hdata = d.hadiths || [];
+          var html = '<div class="qtools">' +
+            '<button type="button" class="qbtn qback">→ أبواب ' + esc(b[1]) + "</button>" +
+            '<input type="search" class="qsearch qhsearch" placeholder="ابحث في هذا الباب أو برقم الحديث…" aria-label="بحث في الباب">' +
+            "</div>" +
+            '<h2 class="qsurahhead">' + esc(b[1]) + " — " + esc(b[2][sec - 1] || "") + "</h2>" +
+            '<div class="qhadithlist">';
+          state.hdata.forEach(function (h) {
+            var grades = (h.grades || []).map(function (g) {
+              return esc(g.name) + ": " + esc(g.grade);
+            }).join(" • ");
+            html += '<article class="qhadith" data-num="' + h.hadithnumber + '">' +
+              '<div class="qhmeta">حديث رقم ' + arNum(h.hadithnumber) +
+              (grades ? ' <span class="qhgrade">' + grades + "</span>" : "") + "</div>" +
+              '<div class="qhtext">' + esc(h.text) + "</div></article>";
+          });
+          body.innerHTML = html + "</div>";
+          body.querySelector(".qback").addEventListener("click", function () { showHadithSections(id); });
+          body.querySelector(".qhsearch").addEventListener("input", function (e) {
+            var q = e.target.value.trim();
+            body.querySelectorAll(".qhadith").forEach(function (el, i) {
+              var h = state.hdata[i];
+              var show = !q || String(h.hadithnumber) === q || h.text.indexOf(q) !== -1;
+              el.style.display = show ? "" : "none";
+            });
+          });
+        }).catch(function () {
+          body.innerHTML = '<div class="qerr">تعذّر تحميل الأحاديث — تحقق من الاتصال بالإنترنت.</div>' +
+            '<button type="button" class="qbtn qback">→ أبواب الكتاب</button>';
+          body.querySelector(".qback").addEventListener("click", function () { showHadithSections(id); });
+        });
+    }
+
+    /* ----- Books tab ----- */
+    function showBooks() {
+      switchTab("books");
+      var html = '<div class="qgrid qbooks">';
+      BOOKS.forEach(function (b) {
+        var internal = b[2].indexOf("hadith:") === 0 || b[2].indexOf("tafsir:") === 0;
+        html += '<button type="button" class="qsurah qbook" data-target="' + esc(b[2]) + '">' +
+          '<span class="qsname">📗 ' + esc(b[0]) + "</span>" +
+          '<span class="qsmeta">' + esc(b[1]) + (internal ? "" : " — رابط خارجي ↗") + "</span></button>";
+      });
+      body.innerHTML = html + "</div>";
+      body.querySelectorAll(".qbook").forEach(function (el) {
+        el.addEventListener("click", function () {
+          var t = el.getAttribute("data-target");
+          if (t.indexOf("hadith:") === 0) { switchTab("hadith"); showHadithSections(t.slice(7)); }
+          else if (t.indexOf("tafsir:") === 0) { state.tafsir = t.slice(7); lsSet("qTafsir", state.tafsir); showTafsir(1, 1); }
+          else window.open(t, "_blank", "noopener");
+        });
+      });
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      panel.querySelectorAll(".qtabs button").forEach(function (el) {
+        el.classList.toggle("on", el.getAttribute("data-tab") === tab);
+      });
+    }
+    panel.querySelectorAll(".qtabs button").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var tab = el.getAttribute("data-tab");
+        switchTab(tab);
+        if (tab === "quran") showSurahList();
+        else if (tab === "tafsir") showTafsir();
+        else if (tab === "hadith") showHadithBooks();
+        else showBooks();
+      });
+    });
+    function open() {
+      panel.hidden = false; panel.classList.add("open");
+      switchTab("quran"); showSurahList();
+      var first = panel.querySelector(".qtabs button");
+      if (first) first.focus();
+    }
+    function close() {
+      stopAudio(); panel.hidden = true; panel.classList.remove("open"); btn.focus();
+    }
+    btn.addEventListener("click", open);
+    panel.querySelector(".qx").addEventListener("click", close);
+    document.addEventListener("keydown", function (e) {
+      if (!panel.hidden && (e.key === "Escape" || e.keyCode === 461 || e.keyCode === 10009)) {
+        e.preventDefault(); e.stopPropagation(); close();
+      }
+    }, true);
+    window.__pwaQuran = {
+      open: open, close: close, openSurah: openSurah, showTafsir: showTafsir,
+      showHadithBooks: showHadithBooks, openHadithSection: openHadithSection,
+      reciters: RECITERS, surahs: SURAHS, state: state, audioURL: audioURL
+    };
+    return { open: open, close: close };
+  })();
+
+
   /* ---------- TV remote: D-pad spatial navigation + Back ---------- */
   if (!isTV) return;
   var cursorTimer = null;
@@ -312,7 +830,7 @@
     cursorTimer = setTimeout(function () { document.body.classList.remove("cursor-on"); }, 3000);
   });
   function focusables() {
-    var scope = document.querySelector("dialog[open]") || document;
+    var scope = document.querySelector("#qlib.open") || document.querySelector("dialog[open]") || document;
     return Array.prototype.filter.call(
       scope.querySelectorAll('button,select,input,a[href],[tabindex]:not([tabindex="-1"])'),
       function (el) {
