@@ -882,3 +882,17 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
 body.pwa-tools-on #pwaBelowTable{opacity:1;visibility:visible;
  pointer-events:auto;transform:none}
 @media (prefers-reduced-motion:reduce){#pwaBelowTable{transition:none}}
+
+
+/* ===== Menu lines only (v2.0.33) =====
+   عبدالله: no box/border/background around the dropdown lines —
+   just the ☰ lines themselves, pure white/black bold per theme. */
+html body #hbg,html body #hbg:hover,html body #hbg:active,
+html body #hbg:focus,html body #hbg:focus-visible{
+ background:transparent!important;background-image:none!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ outline:none!important;color:var(--ac,#ffffff)!important;
+ -webkit-text-fill-color:var(--ac,#ffffff)!important;font-weight:900!important;
+ -webkit-text-stroke:.7px var(--ao,#000000)!important;paint-order:stroke fill!important;
+ text-shadow:0 1px 2px var(--ao,#000),0 0 5px var(--ao,#000),0 0 11px var(--ao,#000),0 0 20px var(--ao,#000)!important;
+ -webkit-tap-highlight-color:transparent!important}
