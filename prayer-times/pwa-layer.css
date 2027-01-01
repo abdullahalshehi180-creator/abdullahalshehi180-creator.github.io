@@ -457,3 +457,90 @@ html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .c
   html body .cds{margin-top:44px!important}
   #ph{margin-bottom:10px!important}
 }
+
+/* ===== Header visibility (v2.0.18) =====
+   Full-screen layout stays; the ☰ button and centred title get a
+   clear band below the notch, the emblem no longer covers the title,
+   and date/clock/verse keep separate rows on every screen. */
+html body #hbg{top:calc(env(safe-area-inset-top,0px) + 10px)!important;right:10px!important;
+  width:54px!important;height:54px!important;z-index:240!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  color:#fff3b0!important;background:rgba(26,2,4,.88)!important;
+  border:2px solid #d8a93a!important;border-radius:14px!important;
+  box-shadow:0 6px 22px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.35)!important;
+  font-size:30px!important;line-height:1!important;text-shadow:0 2px 4px #000!important}
+@media (max-width:600px) and (orientation:portrait){
+  html body #hbg{top:calc(var(--safe-top) + 10px)!important;right:10px!important}
+  #app{padding-top:calc((var(--safe-top) + 30px)/max(var(--sc,1),.15))!important}
+  html body .top{width:100%!important;align-items:center!important}
+  html body .top>.tl{width:100%!important;display:flex!important;justify-content:center!important}
+  html body .top .ttl{width:820px!important;max-width:calc(100% - 220px)!important;
+    margin:0 auto!important;padding:10px 34px 12px!important;box-sizing:border-box!important;
+    background:rgba(18,0,6,.42)!important;border:2px solid rgba(216,169,58,.75)!important;
+    border-radius:34px!important;box-shadow:0 10px 28px rgba(0,0,0,.45)!important}
+  html body .top .ttl b,html body .top .ttl b.pnm{width:auto!important;white-space:nowrap!important;text-align:center!important;
+    position:static!important;top:auto!important;left:auto!important;transform:none!important}
+  /* Emblem to the opposite corner from ☰, clear of the centred title. */
+  html body .top>.lg{left:24px!important;right:auto!important;top:18px!important;
+    width:150px!important;height:150px!important;transform:none!important;z-index:5!important}
+  html body .top>.tc{margin-top:38px!important;width:100%!important}
+  html body .top>.tc>.dtl{margin:0 auto 20px!important}
+  html body .clk .clock{margin-top:8px!important}
+  html body #ph{margin-top:14px!important}
+  /* Reclaim a little empty gap below so the page still fills exactly. */
+  html body .cds{margin-top:2px!important}
+  .sig{margin-top:18px!important}
+}
+@media (min-width:601px){
+  #app{padding-top:54px!important}
+  html body .top>.tl{width:980px!important;min-width:980px!important}
+  html body .top .ttl{width:980px!important;height:auto!important;align-items:center!important;
+    text-align:center!important;padding:8px 24px 12px!important;box-sizing:border-box!important;
+    background:rgba(18,0,6,.34)!important;border:2px solid rgba(216,169,58,.65)!important;
+    border-radius:34px!important}
+  html body .top .ttl b,html body .top .ttl b.pnm{white-space:nowrap!important;
+    position:static!important;top:auto!important;left:auto!important;transform:none!important;
+    line-height:1.15!important;text-align:center!important}
+  html body .top .ttl b.pnm{margin-top:10px!important}
+  html body .top>.lg{top:40px!important}
+  html body .top>.tc{margin-top:252px!important}
+  html body .top>.tc>.dtl{top:-240px!important}
+}
+
+@media (min-width:601px){
+  html body #ph{margin-bottom:42px!important}
+  html body .cds{margin-top:34px!important}
+}
+
+/* Version stamp in dropdown menu (diagnostic; updates are automatic). */
+#hmb .pwaVersionStamp{margin:10px 6px 2px;text-align:center;font-weight:900;color:#f6d365;letter-spacing:.4px}
+
+/* ===== Auto font colour ONLY (no size/layout change) =====
+   عبدالله: pure white bold OR pure black bold, auto-chosen for any
+   theme/page. The original autoContrast() already sets --ac to pure
+   #fff on dark backgrounds and pure #000 on light ones (measured
+   from the actual theme image), with --ao the opposite for outline/
+   shadow. Main text follows --ac; the dark cuboid bars (next prayer
+   + countdowns) keep pure white because their own background is dark
+   on every theme. Backings flip with --ao so contrast holds. */
+html body .ttl b,html body .ttl .pnm,html body .clk .clock,
+html body .dtl,html body .dtl #wd,html body .dtl #dt,html body .dtl #hj,
+html body .clk .phr,html body #ph,html body #ph *,
+html body .dayh,html body .dayh small,
+html body .tcard th,html body .tcard td,html body .tcard td small,
+html body #wxc,html body #wxc *,html body #mq,html body .sig .nmi,html body .sig .m3{
+  color:var(--ac,#ffffff)!important;-webkit-text-fill-color:var(--ac,#ffffff)!important;
+  font-weight:900!important;
+  -webkit-text-stroke:.45px var(--ao,#000000)!important;paint-order:stroke fill!important;
+  text-shadow:0 1px 2px var(--ao,#000),0 0 4px var(--ao,#000),0 0 9px var(--ao,#000),0 0 18px var(--ao,#000)!important}
+html body .tcard td{background:color-mix(in srgb,var(--ao,#000) 42%,transparent)!important}
+html body .tcard th{background:color-mix(in srgb,var(--ao,#000) 55%,transparent)!important}
+html body #ph{background:color-mix(in srgb,var(--ao,#000) 38%,transparent)!important}
+html body .top .ttl{background:color-mix(in srgb,var(--ao,#000) 42%,transparent)!important}
+/* Dark cuboid bars: pure white bold on every theme. */
+html body .cds .cdm,html body .cds .cdm b,html body .cds .cdm .v,html body .cds .cdm small,
+html body .tcard #tb tr.cur td,html body .tcard #tb tr.cur td small,
+html body .tcard #tb td.rp,html body .tcard #tb td.act{
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:900!important;
+  -webkit-text-stroke:.45px rgba(0,0,0,.85)!important;paint-order:stroke fill!important;
+  text-shadow:0 2px 3px #000,0 0 7px rgba(0,0,0,.95),0 0 16px rgba(0,0,0,.85)!important}

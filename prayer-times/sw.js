@@ -2,7 +2,7 @@
    Bump CACHE on every publish so installed copies update on the same link/icon.
    LIB_CACHE holds the full Quran text + full hadith books for offline
    reading; it is deliberately NOT deleted on update. */
-var CACHE = "prayer-times-original-v2.0.16";
+var CACHE = "prayer-times-original-v2.0.18";
 var LIB_CACHE = "prayer-library-v1";
 var SHELL = [
   "./",
@@ -19,10 +19,16 @@ var SHELL = [
 self.addEventListener("install", function (event) {
   /* Auto-update: take over immediately, nobody taps anything. The page
      reloads itself once on controllerchange. LIB_CACHE (offline Quran +
-     hadith) is preserved in activate below. */
+     hadith) is preserved in activate below. skipWaiting() is called
+     synchronously: calling it only after precaching left the new
+     worker stuck in "waiting" in testing, so nothing ever changed. */
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (c) {
+        /* cache:"reload" bypasses the browser HTTP cache, so a stuck
+           installed copy can never precache stale layer files. */
+        return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: "reload" }); }));
+      })
   );
 });
 
@@ -163,7 +169,7 @@ self.addEventListener("fetch", function (event) {
   /* Navigations: network first so updates arrive, cached shell offline. */
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req.url, { cache: "reload" }).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put("./index.html", copy); });
         return res;
@@ -172,21 +178,23 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  /* App shell files (layer JS/CSS, manifest): cache-first so the whole
-     platform, Quran button included, opens with no internet. Updates
-     arrive via the new service worker's precache + update notice. */
+  /* App shell files (layer JS/CSS, manifest, index): NETWORK-FIRST.
+     This was cache-first, so an installed copy whose service-worker
+     update check was delayed kept serving the old layer forever and
+     every published change felt unchanged. Online, the newest layer
+     always wins and refreshes the cache; offline, the cached shell
+     opens the whole platform with no internet. */
   if (url.origin === self.location.origin &&
       /\/(pwa-layer\.js|pwa-layer\.css|manifest\.webmanifest|index\.html)$/.test(url.pathname)) {
     event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then(function (hit) {
-        if (hit) return hit;
-        return fetch(req).then(function (res) {
-          if (res.ok) {
-            var copy = res.clone();
-            caches.open(CACHE).then(function (c) { c.put(req, copy); });
-          }
-          return res;
-        });
+      fetch(new Request(req, { cache: "reload" })).then(function (res) {
+        if (res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true });
       })
     );
     return;

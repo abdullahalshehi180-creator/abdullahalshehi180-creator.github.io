@@ -2,6 +2,8 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
+  var PWA_VERSION = "v2.0.18";
+  window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
   var params = new URLSearchParams(location.search);
@@ -11,27 +13,103 @@
      window.matchMedia("(hover: none)").matches);
   if (isTV) document.body.classList.add("tv-mode");
 
-  /* Phone portrait guard: a stored zoom-out (fz<1) or forced wide
-     dialog layout makes the whole design tiny in the middle of a big
-     iPhone screen (عبدالله's screenshot). On narrow portrait, restore
-     at least 100% zoom + auto layout so content fills the screen. */
-  function phoneGuard() {
-    if (window.innerWidth > 600 || window.innerWidth >= window.innerHeight) return;
+  /* Self-healing settings guard, on ANY screen/device. عبدالله kept
+     seeing tiny text after updates: saved original settings can shrink
+     the whole design (zoom-out fz, forced dialog orientation dlgo,
+     forced rotation rot on a portrait screen, per-element tiny fonts
+     fsx, dragged element offsets mvp, hidden main blocks limaHide, or
+     a huge table row-gap OPT.rgp). Restore full-screen values on every
+     open; the layer files themselves are network-first in sw.js so a
+     stuck installed copy receives this guard automatically. */
+  function selfHealSettings() {
     try {
       var changed = false;
-      if (parseFloat(localStorage.getItem("fz")) < 1) {
-        localStorage.setItem("fz", "1"); changed = true;
-        if (typeof setFZ === "function") setFZ(1);
+      var portrait = window.innerWidth < window.innerHeight;
+      var narrowPortrait = portrait && window.innerWidth <= 600;
+      function setKey(k, v) {
+        if (localStorage.getItem(k) !== String(v)) {
+          localStorage.setItem(k, String(v)); changed = true;
+        }
       }
-      if (localStorage.getItem("dlgo") === "h") {
-        localStorage.setItem("dlgo", "a"); changed = true;
+      /* Zoom-out shrinks everything on every device. */
+      var fz = parseFloat(localStorage.getItem("fz"));
+      if (!isFinite(fz) || fz < 1) setKey("fz", "1");
+      /* Dialog orientation: auto always matches the real screen. */
+      if (localStorage.getItem("dlgo") && localStorage.getItem("dlgo") !== "a")
+        setKey("dlgo", "a");
+      /* Forced rotation on a portrait screen makes a tiny landscape
+         canvas in the middle (his iPhone screenshot). */
+      if (portrait && localStorage.getItem("rot") === "1") {
+        setKey("rot", "0");
+        try { ROT = false; if (typeof applyRot === "function") applyRot(); } catch (e) {}
       }
-      if (changed && typeof layout === "function") layout();
-    } catch (e) {}
+      /* Per-element font sizes: delete saved values below the large
+         original floors so title/clock/table/countdowns restore. */
+      try {
+        var fsx = JSON.parse(localStorage.getItem("fsx") || "{}");
+        var floors = { tt:60, pn:50, ck:100, dl:70, ph:70, cd:60, cdl:30,
+          th:35, tda:40, tdn:40, tdi:40, ins:60, mq:60, wx:35, sg:20, bt:30 };
+        var fsxChanged = false;
+        Object.keys(floors).forEach(function (k) {
+          if (fsx[k] != null && !(+fsx[k] >= floors[k])) { delete fsx[k]; fsxChanged = true; }
+        });
+        if (fsxChanged) {
+          localStorage.setItem("fsx", JSON.stringify(fsx)); changed = true;
+          try {
+            Object.keys(floors).forEach(function (k) { delete FSX[k]; });
+            if (typeof fsCss === "function") fsCss();
+          } catch (e) {}
+        }
+      } catch (e) {}
+      /* Dragged offsets: clear on narrow portrait; clear large offsets
+         anywhere (they push blocks off / into the middle). */
+      try {
+        var mvp = JSON.parse(localStorage.getItem("mvp") || "{}");
+        var mvpBad = Object.keys(mvp).some(function (k) {
+          var v = mvp[k] || [];
+          return narrowPortrait || Math.abs(+v[0] || 0) > 300 || Math.abs(+v[1] || 0) > 300;
+        });
+        if (mvpBad) {
+          localStorage.setItem("mvp", "{}"); changed = true;
+          try { MVP = {}; MVC = {}; if (typeof mvApply === "function") mvApply(MVP); } catch (e) {}
+        }
+      } catch (e) {}
+      /* Hidden main blocks must never hide title/clock/table/etc. */
+      try {
+        var hide = JSON.parse(localStorage.getItem("limaHide") || "{}");
+        var hideChanged = false;
+        ["tt","ck","cd","tbl","dl","ph","wx","sg","ins"].forEach(function (k) {
+          if (hide[k]) { hide[k] = false; hideChanged = true; }
+        });
+        if (hideChanged) {
+          localStorage.setItem("limaHide", JSON.stringify(hide)); changed = true;
+          try {
+            ["tt","ck","cd","tbl","dl","ph","wx","sg","ins"].forEach(function (k) { HIDE[k] = false; });
+            if (typeof applyHide === "function") applyHide();
+          } catch (e) {}
+        }
+      } catch (e) {}
+      /* Huge saved table row-gap forces the fit-scaler to shrink all. */
+      try {
+        var opt = JSON.parse(localStorage.getItem("limaOpt2") || "{}");
+        if (opt.rgp != null && +opt.rgp > 24) {
+          opt.rgp = 24;
+          localStorage.setItem("limaOpt2", JSON.stringify(opt)); changed = true;
+          try { OPT.rgp = 24; window._rgCh = true; } catch (e) {}
+        }
+      } catch (e) {}
+      if (changed) {
+        try { if (typeof setFZ === "function") setFZ(Math.max(1, parseFloat(localStorage.getItem("fz")) || 1)); } catch (e) {}
+        try { if (typeof layout === "function") layout(); } catch (e) {}
+      }
+      return changed;
+    } catch (e) { return false; }
   }
-  phoneGuard();
-  window.addEventListener("resize", phoneGuard);
-  window.addEventListener("orientationchange", function () { setTimeout(phoneGuard, 350); });
+  window.__pwaSelfHeal = selfHealSettings;
+  selfHealSettings();
+  window.addEventListener("resize", selfHealSettings);
+  window.addEventListener("orientationchange", function () { setTimeout(selfHealSettings, 350); });
+  window.addEventListener("pageshow", selfHealSettings);
 
   /* ---------- install / update bar ---------- */
   var bar = document.createElement("div");
@@ -79,7 +157,7 @@
      never reloads. The offline library cache survives (see sw.js). */
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     var hadController = !!navigator.serviceWorker.controller;
-    var reloading = false, pendingReload = false;
+    var reloading = false;
     try {
       if (sessionStorage.getItem("pwaAutoUpdated") === "1") {
         sessionStorage.removeItem("pwaAutoUpdated");
@@ -87,47 +165,42 @@
         setTimeout(function () { if (mode === "ios") bar.hidden = true; }, 4000);
       }
     } catch (e) {}
-    function busyReading() {
-      var panel = document.getElementById("qlib");
-      if (panel && !panel.hidden) return true;
-      var media = document.querySelectorAll("audio,video");
-      for (var i = 0; i < media.length; i++)
-        if (!media[i].paused && !media[i].ended) return true;
-      return false;
-    }
     function autoReload() {
       if (reloading) return;
-      if (busyReading()) {
-        if (!pendingReload) {
-          pendingReload = true;
-          var iv = setInterval(function () {
-            if (!busyReading()) { clearInterval(iv); pendingReload = false; autoReload(); }
-          }, 2000);
-        }
-        return;
-      }
-      reloading = true;
+      /* Fully automatic, no manual step: reload once as soon as the
+         new worker controls the page. Loop protection only stops a
+         genuine reload storm (>3 in 2 minutes), never a single heal. */
       try {
-        var last = +sessionStorage.getItem("pwaAutoReloadAt") || 0;
-        if (Date.now() - last < 60000) return; /* loop guard */
-        sessionStorage.setItem("pwaAutoReloadAt", String(Date.now()));
+        var now = Date.now();
+        var stamps = JSON.parse(sessionStorage.getItem("pwaAutoReloads") || "[]")
+          .filter(function (t) { return now - t < 120000; });
+        if (stamps.length >= 3) return;
+        stamps.push(now);
+        sessionStorage.setItem("pwaAutoReloads", JSON.stringify(stamps));
         sessionStorage.setItem("pwaAutoUpdated", "1");
       } catch (e) {}
+      reloading = true;
       location.reload();
     }
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       if (!hadController) { hadController = true; return; } /* first install */
       autoReload();
     });
-    navigator.serviceWorker.register("sw.js").then(function (reg) {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
       window.__pwaReg = reg;
-      function check() { reg.update().catch(function () {}); }
+      function check() {
+        if (reg.waiting && navigator.serviceWorker.controller)
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        reg.update().catch(function () {});
+      }
       check();
-      setInterval(check, 3600000);
+      setInterval(check, 900000);
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") check();
       });
       window.addEventListener("pageshow", check);
+      window.addEventListener("focus", check);
+      window.addEventListener("online", check);
       function activate(worker) {
         if (worker) worker.postMessage({ type: "SKIP_WAITING" });
       }
@@ -1367,6 +1440,48 @@
       grid.appendChild(b)});
     [cylHead,grid].forEach(function(el){
       if(anchor)menu.insertBefore(el,anchor);else menu.appendChild(el)});
+    /* Version stamp + force-update fallback (diagnostic only; the
+       primary path is fully automatic on open). Force update clears
+       app caches but keeps the offline Quran/hadith library cache. */
+    var ver = document.createElement("div");
+    ver.className = "pwaVersionStamp";
+    ver.textContent = "الإصدار " + PWA_VERSION;
+    var upd = document.createElement("button");
+    upd.type = "button"; upd.className = "pwaMenuEntry pwaForceUpdate";
+    upd.innerHTML = "<i>🔄</i><span>تحديث فوري</span>";
+    function forceUpdate() {
+      upd.disabled = true;
+      upd.querySelector("span").textContent = "جارٍ التحديث…";
+      var done = function () {
+        try { sessionStorage.setItem("pwaAutoUpdated", "1"); } catch (e) {}
+        location.replace(location.pathname + "?upd=" + Date.now());
+      };
+      var clearCaches = ("caches" in window)
+        ? caches.keys().then(function (keys) {
+            return Promise.all(keys.filter(function (k) { return k !== "prayer-library-v1"; })
+              .map(function (k) { return caches.delete(k); }));
+          })
+        : Promise.resolve();
+      clearCaches.then(function () {
+        if (!("serviceWorker" in navigator)) return null;
+        return navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (!reg) return null;
+          return reg.update().catch(function () {}).then(function () {
+            if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+            /* Do NOT unregister: the controlling worker's network-first
+               shell fetch (cache:"reload") is what guarantees the fresh
+               layer on reload; unregistering would fall back to the
+               browser HTTP cache and could serve the old layer. */
+            return null;
+          });
+        });
+      }).then(done, done);
+    }
+    window.__pwaForceUpdate = forceUpdate;
+    upd.addEventListener("click", function (e) { e.stopPropagation(); forceUpdate(); });
+    [ver, upd].forEach(function (el) {
+      if (anchor) menu.insertBefore(el, anchor); else menu.appendChild(el);
+    });
     setCyl(cylStored());
     window.__pwaCyl={set:setCyl,
       get:function(){return document.body.dataset.pwaCyl||"burgundy"},
