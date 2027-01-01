@@ -573,7 +573,46 @@ html body #cdw{z-index:1!important;opacity:.5!important}
     transform:translateX(-50%)!important}
   /* Title + city on the left, opposite the ☰ button (top-right). */
   html body .top>.tl{direction:ltr!important;justify-content:flex-start!important}
-  html body .top .ttl{direction:rtl!important;margin:0 0 0 36px!important;
+  html body .top .ttl{direction:rtl!important;width:700px!important;max-width:none!important;margin:0 0 0 36px!important;
     padding:10px 16px 12px!important;align-items:center!important}
   html body .top .ttl b,html body .top .ttl b.pnm{text-align:left!important}
 }
+
+/* ===== v2.0.22: adhkar overlay must not blank the phone screen =====
+   عبدالله's iPhone (purple theme, flowers): top half empty, table dim
+   gray at the bottom. Cause: original post-prayer/adhkar screen
+   body.sc2on hides everything except the table at opacity .55, and
+   its overlay text did not show on his phone. On narrow portrait the
+   main screen always stays full and bright; TV/desktop keep the
+   original adhkar screens untouched. */
+@media (max-width:600px) and (orientation:portrait){
+  html body.sc2on #app *{visibility:visible!important}
+  html body.sc2on #app table{opacity:1!important}
+  html body.sc2on #sc2{display:none!important}
+  html body.sc2on #gctl{display:none!important}
+  html body.sc2on #xall{display:none!important}
+}
+
+/* ===== v2.0.23: no post-adhan/iqama blanking screen — dua only =====
+   عبدالله: «الشاشة اللي تطلع بعد الاذان امنعها خلي فقط الادعية اللي
+   تظهر... الشاشة اللي ظهرت بعد الاقامة تحذفها وتسيب بتاع الدعاء بس».
+   All screens: main screen stays full/visible; only the dua text
+   (#s2t / #ptx) shows, as a readable banner over it. */
+html body.sc2on #app,html body.sc2on #app *{visibility:visible!important}
+html body.sc2on #app table{opacity:1!important}
+html body.sc2on #sc2{display:block!important;position:fixed!important;inset:auto 3% 1.5% 3%!important;
+  z-index:130!important;background:transparent!important;overflow:visible!important;pointer-events:none!important}
+html body.sc2on #s2h,html body.sc2on #s2q,html body.sc2on #s2win,html body.sc2on #s2cur{display:none!important}
+html body.sc2on #s2w{position:static!important;display:block!important}
+html body.sc2on #s2t{position:static!important;background:rgba(42,10,20,.92)!important;
+  border:2px solid #d8a93a!important;border-radius:22px!important;padding:10px 14px!important;
+  color:#fff!important;font-weight:900!important;text-align:center!important;
+  text-shadow:0 2px 6px #000!important;box-shadow:0 10px 34px rgba(0,0,0,.55)!important}
+html body.sc2on #s2t h3,html body.sc2on #s2t p{font-size:22px!important;line-height:1.5!important;color:#fff!important;margin:0 0 .35em!important}
+html body #post.on{display:block!important;position:fixed!important;inset:auto 3% 1.5% 3%!important;
+  z-index:130!important;background:transparent!important;pointer-events:none!important}
+html body #post.on #pbg,html body #post.on #pfg{display:none!important}
+html body #post.on #ptx{position:static!important;opacity:1!important;background:rgba(42,10,20,.92)!important;
+  border:2px solid #d8a93a!important;border-radius:22px!important;padding:14px 18px!important;
+  color:#fff!important;font-weight:900!important;text-align:center!important;animation:none!important}
+html body.sc2on #gctl,html body.sc2on #xall{display:none!important}

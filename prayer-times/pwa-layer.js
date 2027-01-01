@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.21";
+  var PWA_VERSION = "v2.0.23";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -78,14 +78,32 @@
       try {
         var hide = JSON.parse(localStorage.getItem("limaHide") || "{}");
         var hideChanged = false;
-        ["tt","ck","cd","tbl","dl","ph","wx","sg","ins"].forEach(function (k) {
+        ["tt","ck","cd","tbl","dl","ph","wx","sg","ins","lg","mq","dn"].forEach(function (k) {
           if (hide[k]) { hide[k] = false; hideChanged = true; }
         });
         if (hideChanged) {
           localStorage.setItem("limaHide", JSON.stringify(hide)); changed = true;
           try {
-            ["tt","ck","cd","tbl","dl","ph","wx","sg","ins"].forEach(function (k) { HIDE[k] = false; });
+            ["tt","ck","cd","tbl","dl","ph","wx","sg","ins","lg","mq","dn"].forEach(function (k) { HIDE[k] = false; });
             if (typeof applyHide === "function") applyHide();
+          } catch (e) {}
+        }
+      } catch (e) {}
+      /* Saved custom font colours (fcx) can leave dim gray text on a
+         dark theme (his purple screenshot). عبدالله's rule: pure
+         white bold or pure black bold, auto per theme — drop saved
+         colours for the auto keys so fsCss restores --ac/--ao. */
+      try {
+        var fcx = JSON.parse(localStorage.getItem("fcx") || "{}");
+        var fcxChanged = false;
+        ["tt","pn","ck","dl","ph","cd","cdl","th","tda","tdn","tdi","ins","mq","wx","sg","bt"].forEach(function (k) {
+          if (fcx[k] != null) { delete fcx[k]; fcxChanged = true; }
+        });
+        if (fcxChanged) {
+          localStorage.setItem("fcx", JSON.stringify(fcx)); changed = true;
+          try {
+            ["tt","pn","ck","dl","ph","cd","cdl","th","tda","tdn","tdi","ins","mq","wx","sg","bt"].forEach(function (k) { delete FCX[k]; });
+            if (typeof fsCss === "function") fsCss();
           } catch (e) {}
         }
       } catch (e) {}
