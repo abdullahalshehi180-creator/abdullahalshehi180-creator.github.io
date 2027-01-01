@@ -544,3 +544,20 @@ html body .tcard #tb td.rp,html body .tcard #tb td.act{
   color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:900!important;
   -webkit-text-stroke:.45px rgba(0,0,0,.85)!important;paint-order:stroke fill!important;
   text-shadow:0 2px 3px #000,0 0 7px rgba(0,0,0,.95),0 0 16px rgba(0,0,0,.85)!important}
+
+/* ===== v2.0.19: countdown watermark behind content + table centring =====
+   #cdw is the original giant translucent countdown (shows in the last
+   minutes before adhan/iqama). At z-index 30 it sat ON TOP of the
+   cuboid countdowns/table and obscured them on iPhone. Keep it as a
+   background watermark: above the theme image, below #app content. */
+html body #vp{z-index:auto!important}
+html body #app{z-index:2!important}
+html body #cdw{z-index:1!important;opacity:.5!important}
+@media (max-width:600px) and (orientation:portrait){
+  html body #cdw{font-size:min(24vw,16vh)!important}
+  html body .tcard{align-self:center!important;margin-left:auto!important;margin-right:auto!important}
+}
+@media (max-width:600px) and (orientation:portrait){
+  /* Table sat 16 rendered px left of centre, clipping ص/م at the edge. */
+  html body .tcard{transform:translateX(60px)!important}
+}
