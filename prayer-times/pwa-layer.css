@@ -53,10 +53,9 @@ body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;borde
   .top{padding:0 2%!important}
   .ttl .pnm{margin-top:6px!important}
   html body .top>.tc{margin-top:210px!important} /* rebalanced for safe-area shift */
-  .top .ttl b,.top .ttl .pnm{font-size:56pt!important;line-height:1.35!important}
+  .top .ttl b,.top .ttl .pnm{line-height:1.35!important}
   #app{padding-bottom:150px!important}
-  .top .dtl #wd,.top .dtl #dt,.top .dtl #hj{font-size:54pt!important;line-height:1.45!important}
-  .top .dtl .mini{font-size:30pt!important}
+  .top .dtl #wd,.top .dtl #dt,.top .dtl #hj{line-height:1.45!important}
 
   /* Verse/hadith strip: JS sets an inline fixed width/height;
      let it wrap inside the screen instead of overflowing. */
@@ -95,8 +94,8 @@ body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;borde
   /* Notification pill clear of the footer/home indicator on phones. */
   #pwaBell{left:8px;bottom:calc(58px + env(safe-area-inset-bottom));font-size:12px;padding:8px 11px}
 }
+
 @media (max-width:380px) and (orientation:portrait){
-  .top .dtl #wd,.top .dtl #dt,.top .dtl #hj{font-size:48pt!important}
   #wxc b,#wxc #wx,#wxc #wx *{font-size:31pt!important}
   .sig .nmi,.sig .m3{font-size:24pt!important}
 }
@@ -179,14 +178,12 @@ body.pwa-tools-on #pwaQuran,body.pwa-tools-on #pwaFxBtn{opacity:1;visibility:vis
 #wxc{cursor:pointer}
 @media (prefers-reduced-motion:reduce){#pwaQuran,#pwaFxBtn{transition:none}}
 
-/* ===== Font/color clarity on every theme (v2.0.11) =====
-   عبدالله: texts must be unmistakably readable on all screens/themes —
-   never yellow-on-yellow. Bold white type with a strong dark outline/
-   shadow reads on dark, light and golden backgrounds alike; a soft dark
-   backing behind the table/countdowns guarantees contrast while his
-   themes stay visible. Next prayer gets a dark pill with gold border. */
-html body .ttl b,html body .ttl .pnm,
-html body .clk .clock,
+/* ===== Large luxurious type + 3D cylinders (v2.0.14) =====
+   عبدالله: «الخطوط مثل ما هي كبيرة بس تفخمها» — NO font-size or
+   scale changes anywhere below. Paint only: weight 900, pure white,
+   strong shadow, dark backing, 3D cylinder gradients. No borders
+   that change row/box height (inset shadows instead). */
+html body .ttl b,html body .ttl .pnm,html body .clk .clock,
 html body .dtl,html body .dtl #wd,html body .dtl #dt,html body .dtl #hj,
 html body .clk .phr,html body #ph,html body #ph *,
 html body .cdm,html body .cdm b,html body .cdm .v,html body .cdm small,
@@ -195,131 +192,67 @@ html body .tcard th,html body .tcard td,html body .tcard td small,
 html body #wxc,html body #wxc *,html body #mq,html body .sig .nmi,html body .sig .m3{
   color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
   font-weight:900!important;opacity:1!important;
-  -webkit-text-stroke:.6px rgba(0,0,0,.75)!important;paint-order:stroke fill!important;
+  -webkit-text-stroke:.45px rgba(0,0,0,.8)!important;paint-order:stroke fill!important;
   text-shadow:0 1px 2px #000,0 0 4px #000,0 0 9px rgba(0,0,0,.95),0 0 18px rgba(0,0,0,.8)!important}
-html body .tcard td small,html body .cdm small,html body .dayh small{font-weight:800!important}
-/* Soft dark backing so white type separates from light/golden themes. */
 html body .tcard td{background:rgba(8,0,4,.42)!important}
 html body .tcard th{background:rgba(8,0,4,.55)!important}
-html body .cdm{background:rgba(8,0,4,.55)!important;border:2px solid #f0c94f!important}
 html body #ph{background:rgba(8,0,4,.38)!important;border-radius:18px!important}
-/* Next/current prayer: dark burgundy pill, gold border, white bold —
-   distinct on every theme, never yellow on yellow. */
-html body .tcard #tb tr.cur td,
-html body .tcard #tb td.rp,html body .tcard #tb td.act{
-  background:linear-gradient(180deg,rgba(64,4,18,.94),rgba(26,2,8,.94))!important;
-  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
-  border-top:3px solid #f0c94f!important;border-bottom:3px solid #f0c94f!important;
-  -webkit-text-stroke:.8px rgba(0,0,0,.85)!important;
-  text-shadow:0 1px 2px #000,0 0 6px #000,0 0 14px rgba(0,0,0,.9)!important}
-html body .tcard #tb tr.cur td:first-child{border-inline-start:3px solid #f0c94f!important;border-radius:0 16px 16px 0!important;color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
-html body .tcard #tb tr.cur td:last-child{border-inline-end:3px solid #f0c94f!important;border-radius:16px 0 0 16px!important}
-html body .tcard #tb tr.cur td small{color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
-/* Countdown text sits on the dark backing above: force white even on
-   light themes (original adaptive rules use :not(#id) specificity). */
 html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm,
 html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm b,
 html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm .v,
 html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm small,
 html:not(#_a):not(#_b):not(#_c):not(#_d) body .tcard #tb tr.cur td{
   color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:900!important;
-  -webkit-text-stroke:.6px rgba(0,0,0,.75)!important;paint-order:stroke fill!important;
+  -webkit-text-stroke:.45px rgba(0,0,0,.8)!important;paint-order:stroke fill!important;
   text-shadow:0 1px 2px #000,0 0 4px #000,0 0 9px rgba(0,0,0,.95)!important}
-html:not(#_a):not(#_b):not(#_c):not(#_d) body .tcard #tb tr.cur td:first-child{color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
 
-/* ===== 3D cylindrical next-prayer bar (v2.0.12) =====
-   عبدالله: «الصلاة الجاية تكون ب 3D على شكل اسطواني طويل بس ما تأثر
-   على الشاشة» — a long burgundy/gold 3D tube: glossy highlight along
-   the top curve, deep shade underneath, elliptical rounded end caps,
-   gold rims and a layered drop shadow. Pure paint: same row height,
-   no layout change, nothing covered. */
+/* 3D cylindrical next-prayer bar: gradient/sheens/shadows only. */
 @keyframes pwaCylSheen{0%{background-position:130% 0,0 0}100%{background-position:-30% 0,0 0}}
-html body .tcard #tb tr.cur td,
-html body .tcard #tb td.rp,html body .tcard #tb td.act{
+html body .tcard #tb tr.cur td,html body .tcard #tb td.rp,html body .tcard #tb td.act{
   background:
     linear-gradient(105deg,transparent 42%,rgba(255,255,255,.28) 50%,transparent 58%) no-repeat,
-    linear-gradient(180deg,
-      var(--cy0,#2b0410) 0%,var(--cy1,#6d0f2b) 7%,var(--cy2,#b83a5c) 16%,var(--cy3,#e88ca4) 23%,var(--cy4,#c94f6d) 30%,
-      var(--cy5,#8e1738) 45%,var(--cy6,#5c0a20) 68%,var(--cy7,#380614) 86%,var(--cy8,#1c020a) 100%)!important;
+    linear-gradient(180deg,var(--cy0,#2b0410) 0%,var(--cy1,#6d0f2b) 7%,var(--cy2,#b83a5c) 16%,var(--cy3,#e88ca4) 23%,var(--cy4,#c94f6d) 30%,var(--cy5,#8e1738) 45%,var(--cy6,#5c0a20) 68%,var(--cy7,#380614) 86%,var(--cy8,#1c020a) 100%)!important;
   background-size:220% 100%,100% 100%!important;
-  border-top:3px solid #f6d365!important;
-  border-bottom:3px solid #b8860b!important;
-  box-shadow:
-    inset 0 2px 3px rgba(255,235,190,.85),
-    inset 0 10px 14px -6px rgba(255,255,255,.55),
-    inset 0 -12px 16px -6px rgba(0,0,0,.9),
-    inset 0 -2px 3px rgba(0,0,0,.95),
-    0 10px 14px -4px rgba(0,0,0,.75),
-    0 20px 26px -10px rgba(0,0,0,.55)!important;
-  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
-  font-weight:900!important;
-  -webkit-text-stroke:.8px rgba(20,0,6,.9)!important;paint-order:stroke fill!important;
+  box-shadow:inset 0 3px 0 #f6d365,inset 0 -3px 0 #b8860b,
+    inset 0 10px 14px -6px rgba(255,255,255,.55),inset 0 -12px 16px -6px rgba(0,0,0,.9),
+    0 10px 14px -4px rgba(0,0,0,.75),0 20px 26px -10px rgba(0,0,0,.55)!important;
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:900!important;
   text-shadow:0 2px 3px #000,0 0 7px rgba(0,0,0,.95),0 0 16px rgba(0,0,0,.85)!important;
   animation:pwaCylSheen 5.5s ease-in-out infinite alternate!important}
-/* Elliptical end caps of the cylinder (RTL: first cell = right cap). */
 html body .tcard #tb tr.cur td:first-child{
-  border-inline-start:4px solid #f6d365!important;
   border-radius:0 999px 999px 0/0 50% 50% 0!important;
-  box-shadow:
-    inset -14px 0 18px -8px rgba(255,220,170,.75),
-    inset 0 2px 3px rgba(255,235,190,.85),
-    inset 0 10px 14px -6px rgba(255,255,255,.55),
-    inset 0 -12px 16px -6px rgba(0,0,0,.9),
-    6px 10px 14px -4px rgba(0,0,0,.75),
-    0 20px 26px -10px rgba(0,0,0,.55)!important;
+  box-shadow:inset -4px 0 0 #f6d365,inset 0 3px 0 #f6d365,inset 0 -3px 0 #b8860b,
+    inset -14px 0 18px -8px rgba(255,220,170,.75),inset 0 10px 14px -6px rgba(255,255,255,.55),
+    inset 0 -12px 16px -6px rgba(0,0,0,.9),6px 10px 14px -4px rgba(0,0,0,.75)!important;
   color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
 html body .tcard #tb tr.cur td:last-child{
-  border-inline-end:4px solid #f6d365!important;
   border-radius:999px 0 0 999px/50% 0 0 50%!important;
-  box-shadow:
-    inset 14px 0 18px -8px rgba(0,0,0,.8),
-    inset 0 2px 3px rgba(255,235,190,.85),
-    inset 0 10px 14px -6px rgba(255,255,255,.55),
-    inset 0 -12px 16px -6px rgba(0,0,0,.9),
-    -6px 10px 14px -4px rgba(0,0,0,.75),
-    0 20px 26px -10px rgba(0,0,0,.55)!important}
+  box-shadow:inset 4px 0 0 #f6d365,inset 0 3px 0 #f6d365,inset 0 -3px 0 #b8860b,
+    inset 14px 0 18px -8px rgba(0,0,0,.8),inset 0 10px 14px -6px rgba(255,255,255,.55),
+    inset 0 -12px 16px -6px rgba(0,0,0,.9),-6px 10px 14px -4px rgba(0,0,0,.75)!important}
 html body .tcard #tb tr.cur td small{color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
-@media (prefers-reduced-motion:reduce){
-  html body .tcard #tb tr.cur td,html body .tcard #tb td.rp,html body .tcard #tb td.act{animation:none!important}}
+@media (prefers-reduced-motion:reduce){html body .tcard #tb tr.cur td{animation:none!important}}
 
-/* ===== 3D cylindrical adhan/iqama countdowns (v2.0.13) =====
-   عبدالله: «مؤقت الاذان والاقامة ايضا اريدهم بشكل 3D جميل جدا مش
-   مربع... الخط مفخم واضح جدا الابيض الناصع او الاسود الناصع» —
-   matching burgundy/gold 3D capsules, not flat squares: glossy curve
-   along the top, deep cylindrical shade below, elliptical end caps,
-   gold rims, layered drop shadow and pure-white extra-bold type.
-   Paint only: existing dimensions, gaps and layout are unchanged. */
+/* 3D cylindrical adhan/iqama countdown capsules. */
 @keyframes pwaCdSheen{0%{transform:translateX(190%) skewX(-18deg)}100%{transform:translateX(-190%) skewX(-18deg)}}
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm{
   position:relative!important;isolation:isolate!important;overflow:hidden!important;
-  border:2px solid #f6d365!important;
   border-radius:999px/40%!important;
   background:
     radial-gradient(ellipse 72% 34% at 50% 4%,rgba(255,255,255,.58),rgba(255,255,255,.13) 42%,transparent 72%),
-    linear-gradient(180deg,
-      var(--cy0,#26030e) 0%,var(--cy1,#650d27) 7%,var(--cy2,#a92f50) 16%,var(--cy3,#e58aa2) 24%,var(--cy4,#c44a68) 32%,
-      var(--cy5,#891536) 47%,var(--cy6,#57091e) 68%,var(--cy7,#330511) 86%,var(--cy8,#180109) 100%)!important;
-  box-shadow:
-    inset 0 2px 3px rgba(255,240,200,.95),
-    inset 0 12px 16px -7px rgba(255,255,255,.62),
-    inset 0 -16px 20px -7px rgba(0,0,0,.94),
-    inset 0 -2px 3px rgba(0,0,0,.98),
-    inset 18px 0 24px -14px rgba(255,224,176,.72),
-    inset -18px 0 24px -14px rgba(0,0,0,.82),
-    0 0 0 1px rgba(120,72,0,.85),
-    0 12px 16px -5px rgba(0,0,0,.8),
+    linear-gradient(180deg,var(--cy0,#26030e) 0%,var(--cy1,#650d27) 7%,var(--cy2,#a92f50) 16%,var(--cy3,#e58aa2) 24%,var(--cy4,#c44a68) 32%,var(--cy5,#891536) 47%,var(--cy6,#57091e) 68%,var(--cy7,#330511) 86%,var(--cy8,#180109) 100%)!important;
+  box-shadow:inset 0 0 0 2px #f6d365,inset 0 12px 16px -7px rgba(255,255,255,.62),
+    inset 0 -16px 20px -7px rgba(0,0,0,.94),inset 18px 0 24px -14px rgba(255,224,176,.72),
+    inset -18px 0 24px -14px rgba(0,0,0,.82),0 12px 16px -5px rgba(0,0,0,.8),
     0 24px 30px -12px rgba(0,0,0,.58)!important;
-  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
-  animation:none!important}
-/* Elliptical cylinder end caps + slow travelling gloss. */
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;animation:none!important}
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm::before{
   content:""!important;display:block!important;position:absolute!important;inset:0!important;
   z-index:1!important;pointer-events:none!important;border-radius:inherit!important;
   background:
     radial-gradient(ellipse 13% 82% at 3.5% 50%,rgba(255,232,190,.5),rgba(255,255,255,.08) 48%,transparent 72%),
     radial-gradient(ellipse 13% 82% at 96.5% 50%,rgba(0,0,0,.58),rgba(0,0,0,.12) 52%,transparent 74%),
-    linear-gradient(180deg,rgba(255,255,255,.34),transparent 28%,transparent 72%,rgba(0,0,0,.38))!important;
-  box-shadow:inset 0 0 0 1px rgba(255,233,168,.28),inset 0 8px 12px -8px #fff,inset 0 -10px 14px -8px #000!important}
+    linear-gradient(180deg,rgba(255,255,255,.34),transparent 28%,transparent 72%,rgba(0,0,0,.38))!important}
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm::after{
   content:""!important;display:block!important;position:absolute!important;top:-12%!important;bottom:-12%!important;
   left:38%!important;width:24%!important;z-index:1!important;pointer-events:none!important;
@@ -329,17 +262,13 @@ html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .c
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm b,
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm .v,
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm small{
-  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
-  font-weight:900!important;opacity:1!important;
-  -webkit-text-stroke:.75px rgba(18,0,6,.92)!important;paint-order:stroke fill!important;
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:900!important;opacity:1!important;
+  -webkit-text-stroke:.45px rgba(18,0,6,.9)!important;paint-order:stroke fill!important;
   text-shadow:0 2px 3px #000,0 0 6px rgba(0,0,0,.98),0 0 15px rgba(0,0,0,.88)!important}
-html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm .v{font-weight:900!important;letter-spacing:.015em!important}
 @media (prefers-reduced-motion:reduce){
   html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm::after{animation:none!important}}
 
-/* Cylinder colour presets — chosen in the dropdown menu ☰ only
-   («🎨 لون الأسطوانة»), applied to next-prayer tube + both countdown
-   capsules together, persisted in localStorage (pwaCylColor). */
+/* Cylinder colours, chosen in dropdown menu ☰ only. */
 body[data-pwa-cyl="burgundy"]{--cy0:#26030e;--cy1:#650d27;--cy2:#a92f50;--cy3:#e58aa2;--cy4:#c44a68;--cy5:#891536;--cy6:#57091e;--cy7:#330511;--cy8:#180109}
 body[data-pwa-cyl="gold"]{--cy0:#2a1800;--cy1:#6b4400;--cy2:#a87408;--cy3:#f2cf7a;--cy4:#c99612;--cy5:#8a5c04;--cy6:#5c3a00;--cy7:#382200;--cy8:#1c1000}
 body[data-pwa-cyl="emerald"]{--cy0:#011a10;--cy1:#045c38;--cy2:#0a8a55;--cy3:#7fd8ae;--cy4:#12a366;--cy5:#076b41;--cy6:#04402a;--cy7:#02271a;--cy8:#01120b}
@@ -348,13 +277,7 @@ body[data-pwa-cyl="purple"]{--cy0:#18042e;--cy1:#4a127d;--cy2:#7430b8;--cy3:#c49
 body[data-pwa-cyl="black"]{--cy0:#050505;--cy1:#262626;--cy2:#4d4d4d;--cy3:#b8b8b8;--cy4:#5f5f5f;--cy5:#333333;--cy6:#1a1a1a;--cy7:#0d0d0d;--cy8:#000000}
 body[data-pwa-cyl="turquoise"]{--cy0:#01201e;--cy1:#045c55;--cy2:#0a8a7d;--cy3:#7fd8cc;--cy4:#12a391;--cy5:#076b61;--cy6:#04403c;--cy7:#022725;--cy8:#011211}
 body[data-pwa-cyl="pink"]{--cy0:#2e0418;--cy1:#7d1250;--cy2:#b8307d;--cy3:#f29ac6;--cy4:#c9388f;--cy5:#8f1f61;--cy6:#611238;--cy7:#3c0821;--cy8:#1e0210}
-/* Swatch section inside the dropdown menu. */
 #hmb .pwaCylGrid{display:flex;flex-wrap:wrap;gap:8px;margin:4px 6px 12px}
-#hmb .pwaCylGrid button{width:auto!important;flex:1 1 42%;margin:0!important;padding:9px 10px!important;
-  justify-content:flex-start!important;gap:8px!important;font-size:14px!important;border-radius:999px!important}
-#hmb .pwaCylGrid button .sw{flex:0 0 auto;width:24px;height:24px;border-radius:50%;
-  border:2px solid #f6d365;box-shadow:inset 0 3px 5px rgba(255,255,255,.65),inset 0 -5px 7px rgba(0,0,0,.75),0 2px 5px rgba(0,0,0,.6)}
+#hmb .pwaCylGrid button{width:auto!important;flex:1 1 42%;margin:0!important;padding:9px 10px!important;justify-content:flex-start!important;gap:8px!important;border-radius:999px!important}
+#hmb .pwaCylGrid button .sw{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid #f6d365;box-shadow:inset 0 3px 5px rgba(255,255,255,.65),inset 0 -5px 7px rgba(0,0,0,.75),0 2px 5px rgba(0,0,0,.6)}
 #hmb .pwaCylGrid button.on{outline:3px solid #f0c94f!important;outline-offset:1px}
-/* Keep countdown title/name inside the curved capsule. */
-html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm b{display:block!important;transform:translateY(3px)}
-html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) body .cds .cdm small{display:block!important;transform:translateY(-3px)}
