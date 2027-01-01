@@ -1306,6 +1306,65 @@
     [head, q, fx].forEach(function (el) {
       if (anchor) menu.insertBefore(el, anchor); else menu.appendChild(el);
     });
+
+    /* «🎨 لون الأسطوانة» — inside this dropdown menu only (never on the
+       main screen). One choice recolours the next-prayer 3D tube and
+       both adhan/iqama countdown capsules together; persisted. */
+    var CYL = [
+      ["burgundy", "عنابي", "#8e1738"],
+      ["gold", "ذهبي", "#a87408"],
+      ["emerald", "زمردي", "#0a8a55"],
+      ["royal", "أزرق ملكي", "#1753b8"],
+      ["purple", "بنفسجي", "#7430b8"],
+      ["black", "أسود فخم", "#262626"],
+      ["turquoise", "فيروزي", "#0a8a7d"],
+      ["pink", "وردي", "#b8307d"]
+    ];
+    var cylKey = "pwaCylColor";
+    function cylStored() {
+      try {
+        var v = localStorage.getItem(cylKey);
+        return CYL.some(function (c) { return c[0] === v; }) ? v : "burgundy";
+      } catch (e) { return "burgundy"; }
+    }
+    var cylHead = document.createElement("h4");
+    cylHead.textContent = "🎨 لون الأسطوانة";
+    var grid = document.createElement("div");
+    grid.className = "pwaCylGrid";
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", "لون الأسطوانة");
+    function paintCyl() {
+      var cur = document.body.dataset.pwaCyl || "burgundy";
+      Array.prototype.forEach.call(grid.children, function (b) {
+        var on = b.dataset.cyl === cur;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+    function setCyl(name) {
+      document.body.dataset.pwaCyl = name;
+      try { localStorage.setItem(cylKey, name); } catch (e) {}
+      paintCyl();
+    }
+    CYL.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button"; b.dataset.cyl = c[0];
+      b.innerHTML = '<span class="sw" style="background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.75),transparent 45%),' + c[2] + '"></span><span>' + c[1] + "</span>";
+      b.addEventListener("click", function (e) {
+        e.stopPropagation(); /* keep the menu open to preview colours */
+        setCyl(c[0]);
+      });
+      grid.appendChild(b);
+    });
+    [cylHead, grid].forEach(function (el) {
+      if (anchor) menu.insertBefore(el, anchor); else menu.appendChild(el);
+    });
+    setCyl(cylStored());
+    window.__pwaCyl = {
+      set: setCyl,
+      get: function () { return document.body.dataset.pwaCyl || "burgundy"; },
+      colors: CYL.map(function (c) { return c[0]; })
+    };
   })();
 
   /* ---------- weather strip shows/hides Quran + effects ----------
