@@ -708,3 +708,8 @@ html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not
  font-weight:900!important;opacity:1!important;
  -webkit-text-stroke:.6px var(--ao,#000000)!important;paint-order:stroke fill!important;
  text-shadow:0 2px 3px var(--ao,#000),0 0 6px var(--ao,#000),0 0 12px var(--ao,#000),0 0 24px var(--ao,#000)!important}
+
+/* «🔄 تحديث فوري» — first menu item, clear bold font + clear icon */
+#hmb button.pwaForceUpdate{background:linear-gradient(180deg,#f6d365,#d8a93a)!important;color:#1a0d00!important;border:2px solid #ffe9a8!important;font-weight:900!important;font-size:19px!important;padding:14px 12px!important;margin:6px 0 10px!important;text-shadow:none!important;-webkit-text-stroke:0!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
+#hmb button.pwaForceUpdate i{font-size:27px!important;width:34px!important}
+#hmb button.pwaForceUpdate:active{background:linear-gradient(180deg,#ffe9a8,#f6d365)!important}

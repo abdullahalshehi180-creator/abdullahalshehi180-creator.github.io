@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.28";
+  var PWA_VERSION = "v2.0.29";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -1553,9 +1553,12 @@
     }
     window.__pwaForceUpdate = forceUpdate;
     upd.addEventListener("click", function (e) { e.stopPropagation(); forceUpdate(); });
-    [ver, upd].forEach(function (el) {
-      if (anchor) menu.insertBefore(el, anchor); else menu.appendChild(el);
-    });
+    if (anchor) menu.insertBefore(ver, anchor); else menu.appendChild(ver);
+    /* عبدالله: «تحديث فوري» أول حاجة في القائمة المنسدلة، بخط واضح.
+       First actionable item, right after the close button. */
+    if (closeBtn && closeBtn.nextSibling) menu.insertBefore(upd, closeBtn.nextSibling);
+    else if (menu.firstChild) menu.insertBefore(upd, menu.firstChild);
+    else menu.appendChild(upd);
     setCyl(cylStored());
     window.__pwaCyl={set:setCyl,
       get:function(){return document.body.dataset.pwaCyl||"burgundy"},
