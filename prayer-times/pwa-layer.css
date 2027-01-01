@@ -561,3 +561,19 @@ html body #cdw{z-index:1!important;opacity:.5!important}
   /* Table sat 16 rendered px left of centre, clipping ص/م at the edge. */
   html body .tcard{transform:translateX(60px)!important}
 }
+
+/* ===== v2.0.20: logo centred, title on the side (phone only) =====
+   عبدالله: «اللوجو حطوه بالنص ومواقيت الصلاة ونيابة ليما حطها على
+   جنب، الجهة التانية من العلامة المنسدلة». Desktop/TV already have
+   the emblem centred with the title on the left, so only the phone
+   header moves. No font-size or layout change beyond this swap. */
+@media (max-width:600px) and (orientation:portrait){
+  /* Emblem (الله أكبر) centred at the top. */
+  html body .top>.lg{left:50%!important;right:auto!important;
+    transform:translateX(-50%)!important}
+  /* Title + city on the left, opposite the ☰ button (top-right). */
+  html body .top>.tl{direction:ltr!important;justify-content:flex-start!important}
+  html body .top .ttl{direction:rtl!important;margin:0 0 0 36px!important;
+    padding:10px 16px 12px!important;align-items:center!important}
+  html body .top .ttl b,html body .top .ttl b.pnm{text-align:left!important}
+}

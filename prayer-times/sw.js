@@ -2,7 +2,7 @@
    Bump CACHE on every publish so installed copies update on the same link/icon.
    LIB_CACHE holds the full Quran text + full hadith books for offline
    reading; it is deliberately NOT deleted on update. */
-var CACHE = "prayer-times-original-v2.0.19";
+var CACHE = "prayer-times-original-v2.0.21";
 var LIB_CACHE = "prayer-library-v1";
 var SHELL = [
   "./",
@@ -78,12 +78,15 @@ self.addEventListener("push", function (event) {
 });
 
 /* ---------- offline prayer times ----------
-   Online, Aladhan (method=3) stays primary. When the network/API fails,
-   the same calendar request is answered with a local astronomical
-   calculation (Muslim World League angles: Fajr 18°, Isha 17°, Asr
-   shadow factor 1), so his table, countdowns and notification
-   scheduling keep working and advance day by day with no internet.
-   Verified against Aladhan for نيابة ليما within 1 minute. */
+   Calibrated to عبدالله's Oman table (Jan 2027, نيابة ليما): Fajr 18°,
+   Isha 18°, Asr shadow factor 1, precautionary offsets Fajr +1,
+   Sunrise +1, Dhuhr +5, Asr +6, Maghrib +5, Isha +0. This matches
+   his table exactly on Jan 1/15/31 and within 1 minute all January.
+   Online, Aladhan requests are rewritten to this calibrated method
+   (method=99, methodSettings=18,null,18, tune) for ANY coordinates/
+   timezone worldwide. Offline, the same calendar request is answered
+   with the identical local calculation, so table, countdowns and
+   notification scheduling keep working with no internet. */
 function tzOffsetHours(zone, y, mo, d) {
   if (!zone) return null;
   try {
@@ -115,10 +118,11 @@ function localTimes(y, mo, d, lat, lng, tz) {
     (Math.sin(A) - Math.sin(p) * Math.sin(D)) /
     (Math.cos(p) * Math.cos(D))))) / R / 15;
   var fj = noon - H(-18), sr = noon - H(-0.833), ss = noon + H(-0.833),
-      is = noon + H(-17);
+      is = noon + H(-18);
   if (!isFinite(fj)) fj = sr - 1.5;
   if (!isFinite(is)) is = ss + 1.5;
-  return [fj, sr, noon, noon + ha, ss, is].map(function (h) { return h * 60; });
+  var OFF = [1, 1, 5, 6, 5, 0];
+  return [fj, sr, noon, noon + ha, ss, is].map(function (h, i) { return h * 60 + OFF[i]; });
 }
 function fmtMin(m) {
   m = ((Math.round(m) % 1440) + 1440) % 1440;
@@ -142,7 +146,7 @@ function syntheticAladhan(url) {
       Asr: fmtMin(t[3]), Sunset: fmtMin(t[4]), Maghrib: fmtMin(t[4]),
       Isha: fmtMin(t[5]), Imsak: fmtMin(t[0] - 10)
     }, date: { gregorian: { day: String(d), month: { number: mo + 1 }, year: String(y) } },
-      meta: { latitude: lat, longitude: lng, timezone: zone, method: { id: 3 }, offlineLocal: true } };
+      meta: { latitude: lat, longitude: lng, timezone: zone, method: { id: 99, name: "Oman calibrated (Fajr/Isha 18, tune +1/+1/+5/+6/+5/0)" }, offlineLocal: true } };
   }
   var body;
   if (cal) {
@@ -220,8 +224,13 @@ self.addEventListener("fetch", function (event) {
 
   /* Prayer times API: online primary; local astronomical fallback offline. */
   if (url.hostname === "api.aladhan.com") {
+    /* Rewrite to عبدالله's calibrated Oman method for any country. */
+    var calUrl = new URL(req.url);
+    calUrl.searchParams.set("method", "99");
+    calUrl.searchParams.set("methodSettings", "18,null,18");
+    calUrl.searchParams.set("tune", "0,1,1,5,6,5,5,0,0");
     event.respondWith(
-      fetch(req).then(function (res) {
+      fetch(calUrl.toString()).then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res;
       }).catch(function () {

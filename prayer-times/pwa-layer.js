@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.19";
+  var PWA_VERSION = "v2.0.21";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -105,6 +105,26 @@
       return changed;
     } catch (e) { return false; }
   }
+  /* Prayer-times calibration (عبدالله's Oman table, Jan 2027):
+     Fajr/Isha 18°, offsets +1/+1/+5/+6/+5/0, for any country/region.
+     Rewrite Aladhan requests from the page as well as in sw.js, so
+     online times match his table; offline SW local calc is identical.
+     Location and iqama settings are never touched here. */
+  try {
+    var _fetch = window.fetch;
+    window.fetch = function (input, init) {
+      try {
+        var u = new URL(typeof input === "string" ? input : input.url, location.href);
+        if (u.hostname === "api.aladhan.com") {
+          u.searchParams.set("method", "99");
+          u.searchParams.set("methodSettings", "18,null,18");
+          u.searchParams.set("tune", "0,1,1,5,6,5,5,0,0");
+          input = u.toString();
+        }
+      } catch (e) {}
+      return _fetch.call(this, input, init);
+    };
+  } catch (e) {}
   window.__pwaSelfHeal = selfHealSettings;
   selfHealSettings();
   window.addEventListener("resize", selfHealSettings);
