@@ -624,3 +624,11 @@ html body .tcard,html body .tcard table,html body .tcard tr,
 html body .tcard th,html body .tcard td,html body .dayh{
   background:transparent!important;background-color:transparent!important;
   box-shadow:none!important}
+
+/* v2.0.25: no dark rectangle behind the title — fully transparent.
+   عبدالله: «خلف العنوان مواقيت الصلاة» (same as prayer rows v2.0.24).
+   Title text stays pure white/black bold readable by shadow only. */
+html body .top .ttl,html body .top>.tl{
+  background:transparent!important;background-color:transparent!important;
+  border:none!important;outline:none!important;box-shadow:none!important;
+  animation:none!important}
