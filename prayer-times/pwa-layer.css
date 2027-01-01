@@ -795,7 +795,7 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
  width:2.05em;height:2.05em;min-width:2.05em}
 
 /* ===== Icons below the prayer table (v2.0.31) =====
-   عبدالله: «القرآن الكريم» + «مصحف القراءة» + «الثيمات» icons in a
+   عبدالله: «القرآن الكريم» + «مصحف القراءة» + «المؤثرات» icons in a
    neat row BELOW the prayer table, visible there (menu entries
    kept). Row lives inside .tcard under the table, in canvas units
    (the stage is scaled), and empty margins below/above are
@@ -810,7 +810,7 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
  font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,.45);direction:rtl}
 #pwaBelowTable>#pwaQuran{background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306}
 #pwaBelowTable>#pwaReadMushaf{background:linear-gradient(180deg,#fff6d5,#f0c94f);color:#2b0306}
-#pwaBelowTable>#pwaThemesBtn{background:rgba(26,2,4,.92);color:#fbe5ae}
+#pwaBelowTable>#pwaFxBtn{background:rgba(26,2,4,.92);color:#fbe5ae}
 @media (max-width:600px) and (orientation:portrait){
  /* reclaim the row's height from empty margins only */
  html body .row2{margin-top:14px!important}
@@ -835,7 +835,7 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
 #pwaBelowTable>button{border:3px solid #c9a227!important}
 #pwaBelowTable>#pwaQuran{background:linear-gradient(180deg,#f0c94f,#c9a227)!important;color:#2b0306!important}
 #pwaBelowTable>#pwaReadMushaf{background:linear-gradient(180deg,#fff6d5,#f0c94f)!important;color:#2b0306!important}
-#pwaBelowTable>#pwaThemesBtn{background:rgba(26,2,4,.92)!important;color:#fbe5ae!important}
+#pwaBelowTable>#pwaFxBtn{background:rgba(26,2,4,.92)!important;color:#fbe5ae!important}
 @media (max-width:600px) and (orientation:portrait){
  /* weather strip below the icon row, no overlap; reclaim the space
     from empty spacing only (no font-size change) */

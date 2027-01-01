@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.33";
+  var PWA_VERSION = "v2.0.34";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -1758,38 +1758,31 @@
   })();
 
   /* ---------- Icons below the prayer table ----------
-     عبدالله: «القرآن الكريم» + «مصحف القراءة» + «الثيمات» in a neat
-     row BELOW the prayer table, visible there; menu entries kept.
-     The existing Quran / reading-mushaf buttons move into the row
-     (same ids, so menu entries and handlers keep working); the
-     themes button triggers the original menu themes entry. */
+     عبدالله: «القرآن الكريم» + «مصحف القراءة» + «المؤثرات» in a neat
+     row BELOW the prayer table — NOT «الثيمات» (themes already exist
+     in the menu). The existing Quran / reading-mushaf / effects
+     buttons move into the row (same ids, so menu entries and
+     handlers keep working); the effects button opens its picker. */
   (function () {
     var tcard = document.querySelector(".tcard");
     var quran = document.getElementById("pwaQuran");
     var mushaf = document.getElementById("pwaReadMushaf");
-    if (!tcard || !quran || !mushaf || document.getElementById("pwaBelowTable")) return;
+    var fx = document.getElementById("pwaFxBtn");
+    if (!tcard || !quran || !mushaf || !fx || document.getElementById("pwaBelowTable")) return;
     var row = document.createElement("div");
     row.id = "pwaBelowTable";
     row.setAttribute("role", "group");
-    row.setAttribute("aria-label", "القرآن الكريم ومصحف القراءة والثيمات");
-    var themes = document.createElement("button");
-    themes.type = "button"; themes.id = "pwaThemesBtn";
-    themes.textContent = "🎨 الثيمات";
-    themes.setAttribute("aria-haspopup", "dialog");
-    themes.addEventListener("click", function () {
-      var th = document.querySelector('#hmb button[data-id="thb"]');
-      if (th) th.click();
-    });
+    row.setAttribute("aria-label", "القرآن الكريم ومصحف القراءة والمؤثرات");
     row.appendChild(quran);
     row.appendChild(mushaf);
-    row.appendChild(themes);
+    row.appendChild(fx);
     tcard.appendChild(row);
     /* عبدالله: icons row NOT always visible — weather strip tap
-       shows it (with the effects button), tap again hides it. */
+       shows it, tap again hides it. */
     var wx = document.getElementById("wxc");
     if (wx) {
-      wx.setAttribute("aria-controls", "pwaBelowTable pwaFxBtn");
-      wx.title = "إظهار / إخفاء القرآن الكريم ومصحف القراءة والثيمات والمؤثرات";
+      wx.setAttribute("aria-controls", "pwaBelowTable");
+      wx.title = "إظهار / إخفاء القرآن الكريم ومصحف القراءة والمؤثرات";
     }
   })();
 
