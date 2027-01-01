@@ -616,3 +616,11 @@ html body #post.on #ptx{position:static!important;opacity:1!important;background
   border:2px solid #d8a93a!important;border-radius:22px!important;padding:14px 18px!important;
   color:#fff!important;font-weight:900!important;text-align:center!important;animation:none!important}
 html body.sc2on #gctl,html body.sc2on #xall{display:none!important}
+
+/* v2.0.24: no black rectangle behind prayer rows — fully transparent.
+   Text stays pure white/black bold readable by shadow only; the
+   approved cuboid next-prayer bar keeps its own shape/colour. */
+html body .tcard,html body .tcard table,html body .tcard tr,
+html body .tcard th,html body .tcard td,html body .dayh{
+  background:transparent!important;background-color:transparent!important;
+  box-shadow:none!important}
