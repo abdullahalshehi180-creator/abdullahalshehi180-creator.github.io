@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.36";
+  var PWA_VERSION = "v2.0.37";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -816,8 +816,7 @@
         '<button type="button" data-tab="books">كتب دينية</button>' +
       '</div>' +
       '<div class="qbody"></div>' +
-      '<div class="qfoot">المصادر من مراجع أهل السنة والجماعة: نص المصحف بالرسم العثماني (مجمع الملك فهد / Tanzil عبر AlQuran Cloud)، التفسير الميسر والسعدي وابن كثير عبر Quran.com، التلاوات من mp3quran.net وIslamic Network وarchive.org (حسام الدين عبادي)، الحديث من hadith-api، وروابط الكتب من sunnah.com والدرر السنية وإسلام ويب. ' +
-      'التلاوة الصوتية والتفسير يحتاجان إنترنت.</div>' +
+      '<div class="qfoot">المصادر: المصحف العثماني (مجمع الملك فهد)، والتفسير والتلاوات والحديث من مراجع موثوقة. التلاوة والتفسير بالإنترنت.</div>' +
       '<div class="qoffline"></div>';
     document.body.appendChild(panel);
     var body = panel.querySelector(".qbody");
