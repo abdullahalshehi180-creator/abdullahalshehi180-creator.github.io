@@ -178,3 +178,51 @@ body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;borde
 body.pwa-tools-on #pwaQuran,body.pwa-tools-on #pwaFxBtn{opacity:1;visibility:visible;pointer-events:auto;transform:none}
 #wxc{cursor:pointer}
 @media (prefers-reduced-motion:reduce){#pwaQuran,#pwaFxBtn{transition:none}}
+
+/* ===== Font/color clarity on every theme (v2.0.11) =====
+   عبدالله: texts must be unmistakably readable on all screens/themes —
+   never yellow-on-yellow. Bold white type with a strong dark outline/
+   shadow reads on dark, light and golden backgrounds alike; a soft dark
+   backing behind the table/countdowns guarantees contrast while his
+   themes stay visible. Next prayer gets a dark pill with gold border. */
+html body .ttl b,html body .ttl .pnm,
+html body .clk .clock,
+html body .dtl,html body .dtl #wd,html body .dtl #dt,html body .dtl #hj,
+html body .clk .phr,html body #ph,html body #ph *,
+html body .cdm,html body .cdm b,html body .cdm .v,html body .cdm small,
+html body .dayh,html body .dayh small,
+html body .tcard th,html body .tcard td,html body .tcard td small,
+html body #wxc,html body #wxc *,html body #mq,html body .sig .nmi,html body .sig .m3{
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
+  font-weight:900!important;opacity:1!important;
+  -webkit-text-stroke:.6px rgba(0,0,0,.75)!important;paint-order:stroke fill!important;
+  text-shadow:0 1px 2px #000,0 0 4px #000,0 0 9px rgba(0,0,0,.95),0 0 18px rgba(0,0,0,.8)!important}
+html body .tcard td small,html body .cdm small,html body .dayh small{font-weight:800!important}
+/* Soft dark backing so white type separates from light/golden themes. */
+html body .tcard td{background:rgba(8,0,4,.42)!important}
+html body .tcard th{background:rgba(8,0,4,.55)!important}
+html body .cdm{background:rgba(8,0,4,.55)!important;border:2px solid #f0c94f!important}
+html body #ph{background:rgba(8,0,4,.38)!important;border-radius:18px!important}
+/* Next/current prayer: dark burgundy pill, gold border, white bold —
+   distinct on every theme, never yellow on yellow. */
+html body .tcard #tb tr.cur td,
+html body .tcard #tb td.rp,html body .tcard #tb td.act{
+  background:linear-gradient(180deg,rgba(64,4,18,.94),rgba(26,2,8,.94))!important;
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
+  border-top:3px solid #f0c94f!important;border-bottom:3px solid #f0c94f!important;
+  -webkit-text-stroke:.8px rgba(0,0,0,.85)!important;
+  text-shadow:0 1px 2px #000,0 0 6px #000,0 0 14px rgba(0,0,0,.9)!important}
+html body .tcard #tb tr.cur td:first-child{border-inline-start:3px solid #f0c94f!important;border-radius:0 16px 16px 0!important;color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
+html body .tcard #tb tr.cur td:last-child{border-inline-end:3px solid #f0c94f!important;border-radius:16px 0 0 16px!important}
+html body .tcard #tb tr.cur td small{color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
+/* Countdown text sits on the dark backing above: force white even on
+   light themes (original adaptive rules use :not(#id) specificity). */
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm,
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm b,
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm .v,
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .cdm small,
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .tcard #tb tr.cur td{
+  color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:900!important;
+  -webkit-text-stroke:.6px rgba(0,0,0,.75)!important;paint-order:stroke fill!important;
+  text-shadow:0 1px 2px #000,0 0 4px #000,0 0 9px rgba(0,0,0,.95)!important}
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .tcard #tb tr.cur td:first-child{color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important}
