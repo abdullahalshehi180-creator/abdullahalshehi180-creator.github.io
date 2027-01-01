@@ -102,7 +102,7 @@ body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;borde
 }
 
 /* ===== Quran + Islamic library layer (added section) ===== */
-#pwaQuran{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9998;cursor:pointer;border:1px solid #c9a227;border-radius:999px;padding:9px 16px;background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.5);direction:rtl}
+#pwaQuran{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(68px + env(safe-area-inset-bottom));min-width:132px;text-align:center;z-index:9998;cursor:pointer;border:1px solid #c9a227;border-radius:999px;padding:9px 16px;background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.5);direction:rtl}
 @media print{#pwaQuran,#qlib{display:none!important}}
 #qlib{position:fixed;inset:0;z-index:10000;direction:rtl;display:flex;flex-direction:column;background:linear-gradient(180deg,#2a0a14,#12040a);color:#fff8e7;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
 #qlib[hidden]{display:none}
@@ -147,7 +147,7 @@ body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;borde
 #qlib .qhtext{font-size:18px;line-height:1.95;text-align:justify}
 #qlib .qbookname{color:#f0c94f;font-size:18px}
 @media (max-width:600px) and (orientation:portrait){
-  #pwaQuran{right:8px;bottom:calc(58px + env(safe-area-inset-bottom));font-size:13px;padding:8px 13px}
+  #pwaQuran{left:calc(8px + env(safe-area-inset-left));right:auto;bottom:calc(92px + env(safe-area-inset-bottom));min-width:112px;font-size:13px;padding:8px 10px}
   #qlib .qtitle{font-size:17px}
   #qlib .qgrid{grid-template-columns:1fr 1fr}
   #qlib .qbody{padding:6px 10px 18px}
@@ -156,15 +156,25 @@ body.tv-mode :focus{outline:3px solid #f0c94f!important;outline-offset:3px;borde
 
 /* ===== Seasonal falling effects layer ===== */
 #pwaFx{position:fixed;inset:0;z-index:9000;pointer-events:none}
-#pwaFxBtn{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9998;cursor:pointer;border:1px solid #c9a227;border-radius:999px;padding:9px 16px;background:rgba(26,2,4,.92);color:#fbe5ae;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.5);direction:rtl}
-#pwaFxPicker{position:fixed;right:12px;bottom:calc(116px + env(safe-area-inset-bottom));z-index:9999;display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(216,169,58,.6);border-radius:16px;background:linear-gradient(180deg,rgba(42,10,20,.97),rgba(18,4,10,.97));box-shadow:0 10px 34px rgba(0,0,0,.65);direction:rtl;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+#pwaFxBtn{position:fixed;left:calc(152px + env(safe-area-inset-left));bottom:calc(68px + env(safe-area-inset-bottom));min-width:132px;text-align:center;z-index:9998;cursor:pointer;border:1px solid #c9a227;border-radius:999px;padding:9px 16px;background:rgba(26,2,4,.92);color:#fbe5ae;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.5);direction:rtl}
+#pwaFxPicker{position:fixed;left:calc(152px + env(safe-area-inset-left));bottom:calc(112px + env(safe-area-inset-bottom));max-height:calc(100vh - 140px);overflow-y:auto;z-index:9999;display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(216,169,58,.6);border-radius:16px;background:linear-gradient(180deg,rgba(42,10,20,.97),rgba(18,4,10,.97));box-shadow:0 10px 34px rgba(0,0,0,.65);direction:rtl;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
 #pwaFxPicker[hidden]{display:none}
 #pwaFxPicker button{cursor:pointer;border:1px solid rgba(216,169,58,.45);border-radius:999px;padding:9px 16px;background:rgba(255,255,255,.06);color:#fbe5ae;font:inherit;font-size:14px;font-weight:700;text-align:right}
 #pwaFxPicker button[hidden]{display:none}
 #pwaFxPicker button.on{background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306}
 @media print{#pwaFx,#pwaFxBtn,#pwaFxPicker{display:none!important}}
 @media (max-width:600px) and (orientation:portrait){
-  #pwaFxBtn{right:8px;bottom:calc(110px + env(safe-area-inset-bottom));font-size:13px;padding:8px 13px}
-  #pwaFxPicker{right:8px;bottom:calc(158px + env(safe-area-inset-bottom))}
+  #pwaFxBtn{left:calc(128px + env(safe-area-inset-left));right:auto;bottom:calc(92px + env(safe-area-inset-bottom));min-width:112px;font-size:13px;padding:8px 10px}
+  #pwaFxPicker{left:calc(128px + env(safe-area-inset-left));right:auto;bottom:calc(134px + env(safe-area-inset-bottom));max-height:calc(100vh - 126px)}
 }
 #qlib .qoffline{padding:6px 16px calc(8px + env(safe-area-inset-bottom));font-size:12.5px;color:#ffd977;border-top:1px solid rgba(216,169,58,.2);line-height:1.6;text-align:center}
+
+/* Quran/effects entries injected into the original dropdown menu. */
+#hmb .pwaMenuEntry{font-weight:800}
+
+/* Quran/effects sit just above the designer credit and stay hidden
+   until the weather strip is tapped (tap again to hide). */
+#pwaQuran,#pwaFxBtn{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px);transition:opacity .25s ease,transform .25s ease,visibility .25s}
+body.pwa-tools-on #pwaQuran,body.pwa-tools-on #pwaFxBtn{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+#wxc{cursor:pointer}
+@media (prefers-reduced-motion:reduce){#pwaQuran,#pwaFxBtn{transition:none}}

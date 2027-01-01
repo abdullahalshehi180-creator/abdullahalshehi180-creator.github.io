@@ -87,7 +87,7 @@
      comes from Web Push via the Cloudflare Worker below: fill
      PUSH_WORKER_URL after deploying it (dashboard paste, no secrets);
      while empty, behaviour is exactly the local layer above. */
-  var PUSH_WORKER_URL = ""; /* e.g. "https://prayer-times-push.<subdomain>.workers.dev" */
+  var PUSH_WORKER_URL = "https://prayer-times-push.abdullah-alshehi180.workers.dev"; /* e.g. "https://prayer-times-push.<subdomain>.workers.dev" */
   var notify = (function () {
     var PRAYERS = ["الفجر", "الشروق", "الضحى", "الظهر", "العصر", "المغرب", "العشاء"];
     var WANTED = [0, 3, 4, 5, 6]; /* Fajr, Dhuhr, Asr, Maghrib, Isha */
@@ -1106,7 +1106,9 @@
       e.stopPropagation(); paintPicker(); picker.hidden = !picker.hidden;
     });
     document.addEventListener("click", function (e) {
-      if (!picker.hidden && !picker.contains(e.target)) picker.hidden = true;
+      if (!picker.hidden && !picker.contains(e.target) &&
+          !(e.target.closest && e.target.closest(".pwaMenuEntry")))
+        picker.hidden = true;
     });
     function paintPicker() {
       notifyOff.hidden = !(window.__pwaNotify && window.__pwaNotify.enabled());
@@ -1238,6 +1240,58 @@
       }
     };
     return { set: set };
+  })();
+
+  /* ---------- Quran + effects in the original dropdown menu ----------
+     The original menu handler closes #hmn, then clicks the element whose
+     id matches data-id — so these entries reuse the floating buttons
+     themselves (Quran panel / effects picker) with no duplicate logic. */
+  (function () {
+    var menu = document.getElementById("hmb");
+    if (!menu || menu.querySelector(".pwaMenuEntry")) return;
+    var closeBtn = menu.querySelector(".hx");
+    var anchor = menu.querySelector(".mcl");
+    anchor = anchor ? anchor.nextSibling : menu.firstChild;
+    var head = document.createElement("h4");
+    head.textContent = "القرآن والمؤثرات";
+    var q = document.createElement("button");
+    q.type = "button"; q.className = "pwaMenuEntry"; q.dataset.id = "pwaQuran";
+    q.innerHTML = "<i>📖</i><span>القرآن الكريم</span>";
+    var fx = document.createElement("button");
+    fx.type = "button"; fx.className = "pwaMenuEntry"; fx.dataset.id = "pwaFxBtn";
+    fx.innerHTML = "<i>🍂</i><span>المؤثرات</span>";
+    [head, q, fx].forEach(function (el) {
+      if (anchor) menu.insertBefore(el, anchor); else menu.appendChild(el);
+    });
+  })();
+
+  /* ---------- weather strip shows/hides Quran + effects ----------
+     عبدالله: both buttons live just above his name in the footer,
+     hidden by default; tapping the weather strip shows them and
+     tapping it again hides them. The strip had no click behaviour
+     of its own, and the tap still bubbles to the original app. */
+  (function () {
+    var wx = document.getElementById("wxc");
+    if (!wx) return;
+    wx.setAttribute("role", "button");
+    wx.setAttribute("tabindex", "0");
+    wx.setAttribute("aria-controls", "pwaQuran pwaFxBtn");
+    wx.setAttribute("aria-expanded", "false");
+    wx.title = "إظهار / إخفاء القرآن الكريم والمؤثرات";
+    function toggle() {
+      var on = document.body.classList.toggle("pwa-tools-on");
+      wx.setAttribute("aria-expanded", on ? "true" : "false");
+      if (!on) {
+        var picker = document.getElementById("pwaFxPicker");
+        if (picker) picker.hidden = true;
+      }
+    }
+    wx.addEventListener("click", toggle);
+    wx.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    });
+    window.__pwaTools = { toggle: toggle,
+      shown: function () { return document.body.classList.contains("pwa-tools-on"); } };
   })();
 
   /* ---------- TV remote: D-pad spatial navigation + Back ---------- */
