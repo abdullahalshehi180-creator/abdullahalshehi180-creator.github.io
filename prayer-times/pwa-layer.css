@@ -1031,3 +1031,16 @@ body.pwa-tools-on #pwaKidsQuran{opacity:1;visibility:visible;pointer-events:auto
 #kidsquran .qayahnum{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle}
 @media (max-width:600px){#kidsquran .ktitle{font-size:18px}#kidsquran .kgrid{grid-template-columns:1fr 1fr}#kidsquran .kbody{padding:8px 8px calc(16px + env(safe-area-inset-bottom))}#kidsquran .kpage{padding:14px 10px 22px}}
 @media print{#pwaKidsQuran,#kidsquran{display:none!important}}
+
+/* ===== v2.0.50: weather strip down beside designer credit =====
+   عبدالله: «الطقس تنزله في الأسفل وما يأثر على اسم المسجد، موازي
+   لإعداد وتصميم، حتى ما ياخذش مساحة في الأعلى». Paint/position
+   only: transform moves the strip (text sits on the right) down to
+   the designer-credit line (left) at the very bottom. No layout,
+   font-size, mosque-name or footer change; tap-to-show icons keep
+   working because the hit area moves with it. Shift is in rendered
+   px via /var(--sc) (canvas is scaled by --sc). */
+html body #wxc{transform:translateY(calc(58px/max(var(--sc,1),.15)))!important}
+@media (max-width:600px) and (orientation:portrait){
+  html body #wxc{transform:translateY(calc(75px/max(var(--sc,1),.15)))!important}
+}
