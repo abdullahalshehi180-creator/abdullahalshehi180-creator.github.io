@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.43";
+  var PWA_VERSION = "v2.0.44";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -2117,6 +2117,14 @@
     if (closeBtn && closeBtn.nextSibling) menu.insertBefore(upd, closeBtn.nextSibling);
     else if (menu.firstChild) menu.insertBefore(upd, menu.firstChild);
     else menu.appendChild(upd);
+    /* عبدالله: credit line at the very top of the dropdown, above
+       «تحديث فوري», with the Oman flag. No phone number. */
+    var credit = document.createElement("div");
+    credit.className = "pwaMenuCredit";
+    credit.innerHTML = "<span class=\"pwaCreditFlag\">🇴🇲</span>" +
+      "<span>إعداد وتصميم معدّ المنصة: عبدالله أحمد محمد الشحي — نيابة ليما</span>" +
+      "<span class=\"pwaCreditFlag\">🇴🇲</span>";
+    menu.insertBefore(credit, upd);
     var alarmTest = document.createElement("button");
     alarmTest.type = "button"; alarmTest.className = "pwaMenuEntry pwaAlarmTestEntry";
     alarmTest.innerHTML = "<i>🔔</i><span>اختبار تنبيه الأذان</span>";
