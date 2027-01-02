@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.53";
+  var PWA_VERSION = "v2.0.54";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -591,11 +591,13 @@
     }
 
 
-    /* ---------- alarm bell + Arabic speech (open app) ----------
-       عبدالله: «جرس ساعة» + «حان وقت الأذان / حان وقت الإقامة».
-       Open app: WebAudio bell chime + speechSynthesis. Closed app:
-       system notification sound only (iOS/Android do not allow a
-       custom push sound from a web app). */
+    /* ---------- alarm clock chimes + Arabic speech (open app) ----------
+       عبدالله: «دقات ساعة، مش دقات جرس كنيسة» + «حان وقت أذان
+       صلاة… / حان وقت إقامة صلاة…» ×3. Open app: warm wooden
+       grandfather-clock strikes (low rod partials through a low-pass,
+       a soft hammer thock and wooden body resonance, long decay,
+       distinct separated strikes). Closed app: system notification
+       sound only (iOS/Android do not allow a custom push sound). */
     var audioCtx = null;
     function bellStrike() {
       try {
@@ -604,19 +606,51 @@
         if (!audioCtx) audioCtx = new AC();
         if (audioCtx.state === "suspended") audioCtx.resume();
         var t0 = audioCtx.currentTime + 0.02;
-        [[880, .5], [1318, .28], [1760, .16], [2637, .07]].forEach(function (pr) {
+        /* Warm clock case: everything through a gentle low-pass so
+           there is no bright church-bell shimmer. */
+        var master = audioCtx.createGain(); master.gain.value = 0.9;
+        var warmth = audioCtx.createBiquadFilter();
+        warmth.type = "lowpass"; warmth.frequency.value = 2400; warmth.Q.value = 0.4;
+        master.connect(warmth); warmth.connect(audioCtx.destination);
+        /* Chime-rod partials around a low 523 Hz strike note:
+           fundamental strongest, upper partials quiet and fast-decaying
+           like a clock rod, not a bell. */
+        [[523.25, .42, 1.9], [1046.5, .13, 1.1], [1567.98, .05, 0.55],
+         [2093, .018, 0.3]].forEach(function (pr) {
           var o = audioCtx.createOscillator(), g = audioCtx.createGain();
           o.type = "sine"; o.frequency.value = pr[0];
           g.gain.setValueAtTime(0.0001, t0);
-          g.gain.exponentialRampToValueAtTime(pr[1], t0 + 0.015);
-          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
-          o.connect(g); g.connect(audioCtx.destination);
-          o.start(t0); o.stop(t0 + 0.95);
+          g.gain.exponentialRampToValueAtTime(pr[1], t0 + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + pr[2]);
+          o.connect(g); g.connect(master);
+          o.start(t0); o.stop(t0 + pr[2] + 0.05);
         });
+        /* Wooden body resonance + hammer thock at the strike. */
+        [[196, .16, 0.32], [294, .07, 0.2]].forEach(function (pr) {
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = "triangle"; o.frequency.value = pr[0];
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(pr[1], t0 + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + pr[2]);
+          o.connect(g); g.connect(master);
+          o.start(t0); o.stop(t0 + pr[2] + 0.05);
+        });
+        var noiseLen = Math.floor(audioCtx.sampleRate * 0.045);
+        var noiseBuf = audioCtx.createBuffer(1, noiseLen, audioCtx.sampleRate);
+        var nd = noiseBuf.getChannelData(0);
+        for (var i = 0; i < noiseLen; i++)
+          nd[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
+        var noise = audioCtx.createBufferSource(); noise.buffer = noiseBuf;
+        var bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 1.1;
+        var ng = audioCtx.createGain(); ng.gain.value = 0.12;
+        noise.connect(bp); bp.connect(ng); ng.connect(master);
+        noise.start(t0);
         return true;
       } catch (e) { return false; }
     }
-    function bell() { bellStrike(); setTimeout(bellStrike, 550); setTimeout(bellStrike, 1100); return true; }
+    /* Distinct clock strikes, well separated. */
+    function bell() { bellStrike(); setTimeout(bellStrike, 900); setTimeout(bellStrike, 1800); return true; }
     /* Embedded real Arabic voice clips, FULLY VOCALIZED (tashkeel)
        «حَانَ وَقْتُ أَذَانِ صَلَاةِ الظُّهْرِ» / «حَانَ وَقْتُ إِقَامَةِ
        صَلَاةِ الظُّهْرِ», each prayer named, Gulf/Qatari voice
@@ -703,9 +737,9 @@
       speechSynthesis.getVoices();
       speechSynthesis.onvoiceschanged = function () { speechSynthesis.getVoices(); };
     }
-    /* Alarm ringing عبدالله asked for: adhan bell rings a full
+    /* Alarm ringing عبدالله asked for: adhan clock chimes ring a full
        minute, pauses (غفوة), rings again, repeating until he taps
-       «إيقاف المنبه». Iqama bell rings half a minute only. */
+       «إيقاف المنبه». Iqama clock chimes ring half a minute only. */
     var alarm = null;
     var stopBtn = document.createElement("button");
     stopBtn.type = "button"; stopBtn.id = "pwaAlarmStop"; stopBtn.hidden = true;
@@ -725,8 +759,8 @@
       alarm.phase = "speaking"; alarm.cycle++;
       stopBtn.textContent = "🔕 إيقاف المنبه — " + title;
       stopBtn.hidden = false;
-      /* Announcement ×3 first, THEN the bell: adhan bell a full
-         minute, snooze, repeat until dismissed; iqama bell half
+      /* Announcement ×3 first, THEN the clock chimes: adhan a full
+         minute, snooze, repeat until dismissed; iqama half
          a minute only, then it stops by itself. */
       speak(title, 3, function () {
         if (!alarm) return;
@@ -752,7 +786,7 @@
       ringCycle(kind, title);
     }
 
-    /* «🔔 اختبار تنبيه الأذان»: bell+speech now, local notification,
+    /* «🔔 اختبار تنبيه الأذان»: clock-chimes+speech now, local notification,
        and a real server push (/test) so closed-app delivery is
        proven, with a clear Arabic status card. */
     /* Test button lives ONLY in the dropdown under «تحديث فوري»
@@ -790,7 +824,7 @@
       var testTitle = "حان وقت أذان صلاة " + (nextRow ? nextRow.name : "الظهر");
       alarmSound(testTitle);
       if (Notification.permission === "granted") pushSubscribe(); /* inside the tap gesture (iOS) */
-      var lines = ["🔔 النطق «" + testTitle + "» ثلاث مرات، ثم جرس يرن دقيقة، غفوة، ويرن مرة أخرى حتى تضغط «إيقاف المنبه»."];
+      var lines = ["🔔 النطق «" + testTitle + "» ثلاث مرات، ثم دقات ساعة دقيقة، غفوة، ويرن مرة أخرى حتى تضغط «إيقاف المنبه»."];
       if (!supported) {
         lines.push(isIOS && !standalone
           ? "❌ على الآيفون: ثبّت التطبيق أولاً (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه من الأيقونة."
@@ -915,7 +949,7 @@
     }, 60000);
     paint();
     setTimeout(schedule, 1500); /* let the platform render today's table */
-    /* Unlock audio on first touch so the bell/voice can sound at
+    /* Unlock audio on first touch so the clock chimes/voice can sound at
        adhan time even if the app sat open untouched (autoplay rules
        otherwise silently block it). */
     document.addEventListener("pointerdown", function unlock() {
