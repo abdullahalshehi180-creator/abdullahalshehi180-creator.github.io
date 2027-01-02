@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.46";
+  var PWA_VERSION = "v2.0.47";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -820,10 +820,13 @@
        حسام الدين عبادي via archive.org (HussamEddinAbadi, Hafs; he is
        not on mp3quran), all verified live Range 206; ayah-by-ayah
        audio via Islamic Network where the reciter exists there.
-       إسلام صبحي has 109 surahs (missing 37,39,40,45,65) and
+       إسلام صبحي has 110 surahs (37 الصافات filled from archive.org
+       islam-sobhi_202203, complete, verified 206; missing 39,40,45,65 —
+       39 there is labelled incomplete, never substituted) and
        حسام الدين عبادي 52 surahs in the source — UI says so honestly. */
     var RECITERS = [
-      ["mp3:islam-sobhi", "إسلام صبحي", 0, "https://cdn.mp3quran.net/audio/islam-sobhi/r1/", [37, 39, 40, 45, 65]],
+      ["mp3:islam-sobhi", "إسلام صبحي", 0, "https://cdn.mp3quran.net/audio/islam-sobhi/r1/", [39, 40, 45, 65],
+        { 37: "https://archive.org/download/islam-sobhi_202203/037%20As-Saaffat%20%D8%A7%D9%84%D8%B5%D8%A7%D9%81%D8%A7%D8%AA.mp3" }],
       ["mp3:raad-kurdi", "رعد محمد الكردي", 0, "https://cdn.mp3quran.net/audio/raad-kurdi/r1/"],
       ["mp3:hussam-abbadi", "حسام الدين عبادي", 0, "https://archive.org/download/HussamEddinAbadi/",
         [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 33, 34, 35, 37, 39, 40, 41, 42, 43, 45, 46, 71, 73, 82, 83, 89, 90, 91, 92, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114]],
@@ -874,7 +877,12 @@
       ["mp3:hazza-balushi", "هزاع البلوشي 🇴🇲", 0, "https://cdn.mp3quran.net/audio/hazza-balushi/r1/",
         [2, 3, 4, 5, 7, 9, 10, 11, 16, 23, 24, 26, 27, 28, 33, 48, 58, 59, 60, 62, 64, 65, 66]],
       ["mp3:muhammad-barrak", "محمد البراك", 0, "https://cdn.mp3quran.net/audio/muhammad-barrak/r1/",
-        [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 43, 46, 47, 48, 49, 58, 59, 60, 61, 62, 63, 64, 65, 66]]
+        [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 43, 46, 47, 48, 49, 58, 59, 60, 61, 62, 63, 64, 65, 66]],
+      /* المصحف المعلّم لتعليم الأطفال (الأطفال يرددون خلف الشيخ) —
+         mp3quran, 114 surahs each, verified live Range 206. */
+      ["mp3:minshawi-muallim", "محمد صديق المنشاوي — المصحف المعلّم", 0, "https://cdn.mp3quran.net/audio/muhammad-minshawi/r3/"],
+      ["mp3:husary-muallim", "محمود خليل الحصري — المصحف المعلّم", 0, "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/"],
+      ["mp3:ayman-swaid-muallim", "أيمن رشدي سويد — المصحف المعلّم", 0, "https://cdn.mp3quran.net/audio/ayman-rushdi-swaid/r1/"]
     ];
     /* Ahl as-Sunnah tafsirs, Saudi references first: التفسير الميسر
        (مجمع الملك فهد), السعدي, ابن كثير via Quran.com API; الجلالين
@@ -1058,6 +1066,7 @@
         '<button type="button" data-tab="tafsir">التفسير</button>' +
         '<button type="button" data-tab="hadith">الحديث</button>' +
         '<button type="button" data-tab="books">كتب دينية</button>' +
+        '<button type="button" data-tab="kids">🧒 قرآن كريم لتعليم الأطفال</button>' +
       '</div>' +
       '<div class="qbody"></div>' +
       '<div class="qfoot">المصادر: المصحف العثماني (مجمع الملك فهد)، والتفسير والتلاوات والحديث من مراجع موثوقة.</div>' +
@@ -1128,6 +1137,8 @@
     var READING_RECITER_IDS = ["ar.mahermuaiqly", "mp3:islam-sobhi", "ar.saoodshuraym",
       "ar.abdurrahmaansudais", "mp3:hussam-abbadi", "mp3:raad-kurdi", "mp3:hazza-balushi",
       "mp3:yasser-dosari", "ar.alafasy", "mp3:badr-turki"];
+    var KIDS_PRIORITY_IDS = ["mp3:minshawi-muallim", "mp3:husary-muallim",
+      "mp3:ayman-swaid-muallim", "ar.minshawi", "ar.husary", "ar.aymanswoaid"];
     function readingReciters() {
       return READING_RECITER_IDS.map(function (id) {
         for (var i = 0; i < RECITERS.length; i++) if (RECITERS[i][0] === id) return RECITERS[i];
@@ -1157,9 +1168,12 @@
       var a = new Audio(); a.preload = "auto"; a.src = url;
       preloaders.push(a); if (preloaders.length > 4) preloaders.shift();
     }
+    function reciterSurahURL(r, n) {
+      if (r[5] && r[5][n]) return r[5][n];
+      return r[3] ? r[3] + ("00" + n).slice(-3) + ".mp3" : "";
+    }
     function surahFileURL() {
-      var r = reciterOf(state.reciter);
-      return r[3] ? r[3] + ("00" + state.surah).slice(-3) + ".mp3" : "";
+      return reciterSurahURL(reciterOf(state.reciter), state.surah);
     }
     function preloadAhead(idx) {
       if (!reciterBitrate(state.reciter)) return;
@@ -1269,7 +1283,7 @@
       } else if (r[3]) {
         for (n = 1; n <= 114; n++) {
           if (r[4] && r[4].indexOf(n) !== -1) continue;
-          urls.push(r[3] + ("00" + n).slice(-3) + ".mp3");
+          urls.push(reciterSurahURL(r, n));
         }
       }
       return urls;
@@ -1297,6 +1311,8 @@
       if (el) el.textContent = audioDLText();
       var rel = document.querySelector("#rmushaf .raudiostatus");
       if (rel) rel.textContent = audioDLText();
+      var kel = document.querySelector("#kidsquran .kaudiostatus");
+      if (kel) kel.textContent = audioDLText();
     }
     function waitOnline() {
       return new Promise(function (res) {
@@ -1324,7 +1340,9 @@
           function rank(r) {
             if (r[0] === state.reciter) return -1;
             var i = READING_RECITER_IDS.indexOf(r[0]);
-            return i === -1 ? 100 : i;
+            if (i !== -1) return i;
+            var k = KIDS_PRIORITY_IDS.indexOf(r[0]);
+            return k === -1 ? 100 : 20 + k;
           }
           return rank(a) - rank(b);
         });
@@ -1402,7 +1420,7 @@
     function showSurahList() {
       stopAudio(); state.surah = null; state.ayahs = [];
       var last = lsGet("qLastRead");
-      var html = '<div class="qtools"><button type="button" class="qbtn qreadmushaf">📖 مصحف القراءة</button><input type="search" class="qsearch" placeholder="ابحث باسم السورة أو رقمها…" aria-label="بحث عن سورة">' +
+      var html = '<div class="qtools"><button type="button" class="qbtn qreadmushaf">📖 مصحف القراءة</button><button type="button" class="qbtn qkids">🧒 قرآن كريم لتعليم الأطفال</button><input type="search" class="qsearch" placeholder="ابحث باسم السورة أو رقمها…" aria-label="بحث عن سورة">' +
         (last ? '<button type="button" class="qbtn qresume">↩ متابعة: سورة ' +
           esc(SURAHS[last.surah - 1][0]) + " آية " + arNum(last.ayah) + "</button>" : "") +
         "</div><div class=\"qgrid\">";
@@ -1429,6 +1447,7 @@
         el.addEventListener("click", function () { openSurah(+el.getAttribute("data-surah")); });
       });
       body.querySelector(".qreadmushaf").addEventListener("click", function () { close(); openMushaf(); });
+      body.querySelector(".qkids").addEventListener("click", function () { close(); openKids(); });
       var resume = body.querySelector(".qresume");
       if (resume) resume.addEventListener("click", function () { openSurah(last.surah, last.ayah); });
     }
@@ -1494,7 +1513,7 @@
             warmAudio("https://cdn.islamic.network/quran/audio/" + nr[2] + "/" + nr[0] + "/" +
               (state.globalStart + state.ayahs.length) + ".mp3");
           else if (nr[3] && !(nr[4] && nr[4].indexOf(n + 1) !== -1))
-            warmAudio(nr[3] + ("00" + (n + 1)).slice(-3) + ".mp3");
+            warmAudio(reciterSurahURL(nr, n + 1));
         }
         startAudioDownload();
         var dlBtn = body.querySelector(".qdownload"), dlProg = body.querySelector(".qdlprog");
@@ -1740,6 +1759,7 @@
         if (tab === "quran") showSurahList();
         else if (tab === "tafsir") showTafsir();
         else if (tab === "hadith") showHadithBooks();
+        else if (tab === "kids") { close(); openKids(); }
         else showBooks();
       });
     });
@@ -1910,7 +1930,7 @@
             warmAudio("https://cdn.islamic.network/quran/audio/" + nr2[2] + "/" + nr2[0] + "/" +
               (state.globalStart + state.ayahs.length) + ".mp3");
           else if (nr2[3] && !(nr2[4] && nr2[4].indexOf(n + 1) !== -1))
-            warmAudio(nr2[3] + ("00" + (n + 1)).slice(-3) + ".mp3");
+            warmAudio(reciterSurahURL(nr2, n + 1));
         }
         var rDlBtn = rbody.querySelector(".rdownload"), rDlProg = rbody.querySelector(".rdlprog");
         function rDlURLs() {
@@ -2018,8 +2038,338 @@
         e.preventDefault(); e.stopPropagation(); closeMushaf();
       }
     }, true);
+    /* ----- 🧒 قرآن كريم لتعليم الأطفال -----
+       عبدالله: تبويب لتعليم الأطفال بالمصحف المعلّم (المنشاوي/الحصري/
+       أيمن سويد — الأطفال يرددون خلف الشيخ، mp3quran 114 سورة،
+       verified Range 206)، تشغيل تلقائي آية آية، تكرار الآية
+       ١/٣/٥، تظليل الآية، وتظليل كلمة كلمة فقط حيث توجد توقيتات
+       حقيقية من Quran.com (الحصري المعلّم recitation 12 والمنشاوي
+       المرتل 9 — segments حقيقية، لا توقيت مزيّف). خط كبير واضح
+       وأزرار بسيطة للطفل، تنزيل السورة وكاش صوت مشترك. */
+    var KIDS_RECITERS = [
+      { id: "qc12", name: "محمود خليل الحصري — المصحف المعلّم 🧒 كلمة كلمة", mode: "qc", qc: 12,
+        ayahBase: "https://mirrors.quranicaudio.com/everyayah/Husary_Muallim_128kbps/" },
+      { id: "mp3:minshawi-muallim", name: "محمد صديق المنشاوي — المصحف المعلّم 🧒", mode: "surah",
+        server: "https://cdn.mp3quran.net/audio/muhammad-minshawi/r3/" },
+      { id: "qc9", name: "محمد صديق المنشاوي — مرتل كلمة كلمة", mode: "qc", qc: 9,
+        ayahBase: "https://verses.quran.com/Minshawi/Murattal/mp3/" },
+      { id: "mp3:husary-muallim", name: "محمود خليل الحصري — المصحف المعلّم 🧒 (سورة كاملة)", mode: "surah",
+        server: "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/" },
+      { id: "mp3:ayman-swaid-muallim", name: "أيمن رشدي سويد — المصحف المعلّم 🧒", mode: "surah",
+        server: "https://cdn.mp3quran.net/audio/ayman-rushdi-swaid/r1/" },
+      { id: "ar.minshawi", name: "محمد صديق المنشاوي — آية آية", mode: "ayah", bitrate: 128 },
+      { id: "ar.husary", name: "محمود خليل الحصري — آية آية", mode: "ayah", bitrate: 128 },
+      { id: "ar.aymanswoaid", name: "أيمن سويد — آية آية", mode: "ayah", bitrate: 64 }
+    ];
+    var kbtn = document.createElement("button");
+    kbtn.type = "button"; kbtn.id = "pwaKidsQuran";
+    kbtn.textContent = "🧒 قرآن الأطفال";
+    kbtn.setAttribute("aria-haspopup", "dialog");
+    document.body.appendChild(kbtn);
+    var kpanel = document.createElement("div");
+    kpanel.id = "kidsquran"; kpanel.hidden = true;
+    kpanel.setAttribute("role", "dialog");
+    kpanel.setAttribute("aria-label", "قرآن كريم لتعليم الأطفال");
+    kpanel.innerHTML =
+      '<div class="khead">' +
+        '<div class="ktitle">🧒 قرآن كريم لتعليم الأطفال</div>' +
+        '<button type="button" class="kx" aria-label="إغلاق">✕ إغلاق</button>' +
+      '</div><div class="kbody"></div>';
+    document.body.appendChild(kpanel);
+    var kbody = kpanel.querySelector(".kbody");
+    var kaudio = new Audio(); kaudio.preload = "auto";
+    var kstate = { surah: null, ayahs: [], globalStart: 1, playing: -1,
+      reciter: lsGet("qKidsReciter") || "qc12",
+      repeat: lsGet("qKidsRepeat") || 3, repeatLeft: 0,
+      font: lsGet("qKidsFont") || 40, segments: null, timer: null };
+    function kidsReciter() {
+      for (var i = 0; i < KIDS_RECITERS.length; i++)
+        if (KIDS_RECITERS[i].id === kstate.reciter) return KIDS_RECITERS[i];
+      return KIDS_RECITERS[0];
+    }
+    function pad3(n) { return ("00" + n).slice(-3); }
+    function kidsAyahURL(idx) {
+      var r = kidsReciter();
+      if (r.mode === "qc") return r.ayahBase + pad3(kstate.surah) + pad3(idx + 1) + ".mp3";
+      if (r.mode === "ayah")
+        return "https://cdn.islamic.network/quran/audio/" + r.bitrate + "/" + r.id + "/" +
+          (kstate.globalStart + idx) + ".mp3";
+      return r.server + pad3(kstate.surah) + ".mp3";
+    }
+    function kidsURLs() {
+      var r = kidsReciter();
+      if (r.mode === "surah") return [kidsAyahURL(0)];
+      var u = []; for (var i = 0; i < kstate.ayahs.length; i++) u.push(kidsAyahURL(i));
+      return u;
+    }
+    function kPaint() {
+      kbody.querySelectorAll(".kayah").forEach(function (el, i) {
+        el.classList.toggle("playing", i === kstate.playing);
+      });
+      var pp = kbody.querySelector(".kplaypause");
+      if (pp) pp.textContent = kstate.playing >= 0 && !kaudio.paused ? "⏸ إيقاف" : "▶ شغّل وردّد";
+      var now = kbody.querySelector(".know");
+      if (now) now.textContent = kstate.playing >= 0
+        ? "الآية " + arNum(kstate.playing + 1) + " من " + arNum(kstate.ayahs.length) +
+          (kstate.repeat > 1 ? " — التكرار " + arNum(kstate.repeat - kstate.repeatLeft + 1) +
+            " من " + arNum(kstate.repeat) : "")
+        : "";
+    }
+    function kStop() {
+      if (kstate.timer) { clearTimeout(kstate.timer); kstate.timer = null; }
+      kaudio.pause(); kstate.playing = -1; kstate.repeatLeft = 0; kPaint();
+      kbody.querySelectorAll(".kword.playing").forEach(function (w) { w.classList.remove("playing"); });
+    }
+    function kPlay(idx) {
+      if (!kstate.ayahs.length || idx < 0 || idx >= kstate.ayahs.length) { kStop(); return; }
+      audio.pause();
+      kstate.playing = idx;
+      kaudio.src = kidsAyahURL(idx); warmAudio(kaudio.src);
+      if (idx + 1 < kstate.ayahs.length && kidsReciter().mode !== "surah")
+        preloadAudio(kidsAyahURL(idx + 1));
+      var ke = kbody.querySelector(".kerr"); if (ke) ke.textContent = "";
+      kaudio.play().catch(function () {
+        var e = kbody.querySelector(".kerr");
+        if (e) e.textContent = "تعذّر تشغيل الصوت — التلاوة تحتاج اتصالاً بالإنترنت أول مرة.";
+      });
+      lsSet("qKidsLast", { surah: kstate.surah, ayah: idx + 1 });
+      kPaint();
+      var el = kbody.querySelector('.kayah[data-ayah="' + idx + '"]');
+      if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    /* word-by-word: REAL Quran.com segments only */
+    kaudio.addEventListener("timeupdate", function () {
+      var r = kidsReciter();
+      if (r.mode !== "qc" || !kstate.segments || kstate.playing < 0) return;
+      var seg = kstate.segments[kstate.playing];
+      if (!seg) return;
+      var t = kaudio.currentTime * 1000, wi = -1;
+      for (var i = 0; i < seg.length; i++)
+        if (t >= seg[i][2] && t < seg[i][3]) { wi = seg[i][0]; break; }
+      var el = kbody.querySelector('.kayah[data-ayah="' + kstate.playing + '"]');
+      if (!el) return;
+      el.querySelectorAll(".kword").forEach(function (w, i) {
+        w.classList.toggle("playing", i === wi);
+      });
+    });
+    kaudio.addEventListener("ended", function () {
+      if (kidsReciter().mode === "surah") { kStop(); return; }
+      if (kstate.repeatLeft > 0) {
+        kstate.repeatLeft--; kPaint();
+        /* pause so the child repeats after the sheikh */
+        kstate.timer = setTimeout(function () {
+          if (kstate.playing >= 0) kPlay(kstate.playing);
+        }, 1200);
+        return;
+      }
+      if (kstate.playing + 1 < kstate.ayahs.length) {
+        kstate.repeatLeft = kstate.repeat - 1;
+        kstate.timer = setTimeout(function () {
+          if (kstate.playing >= 0) kPlay(kstate.playing + 1);
+        }, 800);
+      } else kStop();
+    });
+    function kLoadSegments(n) {
+      kstate.segments = null;
+      var r = kidsReciter();
+      if (r.mode !== "qc") return;
+      fetchJSON("https://api.quran.com/api/v4/recitations/" + r.qc +
+        "/by_chapter/" + n + "?fields=segments&per_page=300",
+        "qKidsSeg" + r.qc + ":" + n).then(function (d) {
+        var segs = [];
+        (d.audio_files || []).forEach(function (f) { segs.push(f.segments || null); });
+        if (kstate.surah === n) kstate.segments = segs;
+      }).catch(function () { /* ayah highlight only, honestly */ });
+    }
+    function kShowList() {
+      kStop(); kstate.surah = null; kstate.ayahs = [];
+      var last = lsGet("qKidsLast");
+      var html = '<div class="khint">🧒 اختر سورة، واضغط «▶ شغّل وردّد» — الشيخ يقرأ والأطفال يرددون، ' +
+        'والعلامة تمشي على الآية، وكلمة كلمة مع الحصري المعلّم والمنشاوي المرتل.</div>' +
+        '<div class="ktools"><input type="search" class="ksearch" placeholder="ابحث باسم السورة أو رقمها…" aria-label="بحث عن سورة">' +
+        (last && SURAHS[last.surah - 1] ? '<button type="button" class="kbtn2 kresume">↩ متابعة: سورة ' +
+          esc(SURAHS[last.surah - 1][0]) + " آية " + arNum(last.ayah) + "</button>" : "") +
+        '</div><div class="kaudiostatus" aria-live="polite"></div><div class="kgrid">';
+      SURAHS.forEach(function (sur, i) {
+        html += '<button type="button" class="ksurah" data-surah="' + (i + 1) + '">' +
+          '<span class="knum">' + arNum(i + 1) + '</span><span class="ksname">سورة ' + esc(sur[0]) + "</span>" +
+          '<span class="ksmeta">' + arNum(sur[1]) + " آية</span></button>";
+      });
+      kbody.innerHTML = html + "</div>";
+      kbody.scrollTop = 0; paintAudioDL();
+      kbody.querySelector(".ksearch").addEventListener("input", function (e) {
+        var q = rNorm(e.target.value.trim());
+        kbody.querySelectorAll(".ksurah").forEach(function (el) {
+          var n = +el.getAttribute("data-surah");
+          el.style.display = (!q || String(n) === q || rNorm(SURAHS[n - 1][0]).indexOf(q) !== -1) ? "" : "none";
+        });
+      });
+      kbody.querySelectorAll(".ksurah").forEach(function (el) {
+        el.addEventListener("click", function () { kOpenSurah(+el.getAttribute("data-surah")); });
+      });
+      var res = kbody.querySelector(".kresume");
+      if (res) res.addEventListener("click", function () { kOpenSurah(last.surah, last.ayah); });
+    }
+    function kOpenSurah(n, gotoAyah) {
+      kstate.surah = n;
+      kbody.innerHTML = '<div class="kload">جارٍ تحميل سورة ' + esc(SURAHS[n - 1][0]) + "…</div>";
+      surahFromFullText(n).then(function (full) {
+        return full || fetchJSON(API + "/surah/" + n + "/quran-uthmani", "qSurah" + n);
+      }).then(function (d) {
+        if (kstate.surah !== n) return;
+        var data = d.data;
+        kstate.ayahs = data.ayahs; kstate.globalStart = data.ayahs[0].number;
+        var recOpts = KIDS_RECITERS.map(function (r) {
+          return '<option value="' + r.id + '"' + (r.id === kstate.reciter ? " selected" : "") + ">" +
+            esc(r.name) + "</option>";
+        }).join("");
+        var repOpts = [1, 3, 5].map(function (v) {
+          return '<option value="' + v + '"' + (v === kstate.repeat ? " selected" : "") + ">تكرار الآية " +
+            arNum(v) + (v === 1 ? " (مرة)" : " مرات") + "</option>";
+        }).join("");
+        var html = '<div class="ktools">' +
+          '<button type="button" class="kbtn2 kback">→ كل السور</button>' +
+          '<select class="kbtn2 ksel kreciter" aria-label="الشيخ المعلّم">' + recOpts + "</select>" +
+          '<select class="kbtn2 ksel krepeat" aria-label="تكرار الآية">' + repOpts + "</select>" +
+          '<button type="button" class="kbtn2 kplaypause">▶ شغّل وردّد</button>' +
+          '<button type="button" class="kbtn2 kdownload">⬇️ تنزيل السورة</button>' +
+          '<span class="kdlprog" aria-live="polite"></span>' +
+          '<button type="button" class="kbtn2 kprevayah">⏮ الآية السابقة</button>' +
+          '<button type="button" class="kbtn2 knextayah">الآية التالية ⏭</button>' +
+          '<button type="button" class="kbtn2 kfontdec" aria-label="تصغير الخط">أ−</button>' +
+          '<button type="button" class="kbtn2 kfontinc" aria-label="تكبير الخط">أ+</button>' +
+          '<span class="know"></span></div>' +
+          '<div class="kaudiostatus" aria-live="polite"></div><div class="kerr"></div>' +
+          '<div class="kpage"><h2 class="ksurahhead">سورة ' + esc(SURAHS[n - 1][0]) + "</h2>" +
+          (n !== 1 && n !== 9 ? '<div class="kbasmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>' : "") +
+          '<div class="ktext" style="font-size:' + kstate.font + 'px">';
+        data.ayahs.forEach(function (a, i) {
+          var text = a.text.replace(/^\ufeff/, "");
+          if (i === 0 && n !== 1 && n !== 9)
+            text = text.replace(/^ب[\u064b-\u0652]*سْمِ\s+\S+\s+\S+\s+\S+\s+/, "");
+          var words = text.split(/\s+/).filter(Boolean).map(function (w) {
+            return '<span class="kword">' + esc(w) + "</span>";
+          }).join(" ");
+          html += '<span class="kayah" data-ayah="' + i + '">' + words +
+            ' <span class="qayahnum" data-digits="' + String(a.numberInSurah).length + '">' +
+            arNum(a.numberInSurah) + "</span></span> ";
+        });
+        kbody.innerHTML = html + "</div></div>" +
+          '<div class="khint">اضغط أي آية لسماعها وترديدها. التظليل يمشي على الآية، ' +
+          'وكلمة كلمة مع «الحصري — المصحف المعلّم» و«المنشاوي — مرتل» بتوقيتات حقيقية.</div>';
+        kbody.scrollTop = 0;
+        kLoadSegments(n); paintAudioDL(); startAudioDownload();
+        if (kidsReciter().mode !== "surah") preloadAudio(kidsAyahURL(0));
+        else preloadAudio(kidsAyahURL(0));
+        kbody.querySelector(".kback").addEventListener("click", kShowList);
+        var kDlBtn = kbody.querySelector(".kdownload"), kDlProg = kbody.querySelector(".kdlprog");
+        function kPaintDownloaded() {
+          if (!window.caches) return;
+          var urls = kidsURLs();
+          Promise.all(urls.map(function (u) { return caches.match(u); })).then(function (hits) {
+            if (hits.every(Boolean) && kDlBtn.isConnected) {
+              kDlBtn.textContent = "✓ السورة محفوظة"; kDlProg.textContent = "تشتغل بدون إنترنت";
+            }
+          }).catch(function () {});
+        }
+        kPaintDownloaded();
+        kbody.querySelector(".kreciter").addEventListener("change", function (e) {
+          kstate.reciter = e.target.value; lsSet("qKidsReciter", kstate.reciter);
+          if (KIDS_PRIORITY_IDS.indexOf(kstate.reciter) !== -1) {
+            audioDLPriority = kstate.reciter; startAudioDownload();
+          }
+          kLoadSegments(n);
+          kDlBtn.textContent = "⬇️ تنزيل السورة"; kDlProg.textContent = "";
+          if (kstate.playing >= 0) kPlay(kstate.playing);
+          else preloadAudio(kidsAyahURL(0));
+          kPaintDownloaded();
+        });
+        kbody.querySelector(".krepeat").addEventListener("change", function (e) {
+          kstate.repeat = +e.target.value; lsSet("qKidsRepeat", kstate.repeat);
+          kstate.repeatLeft = Math.max(0, kstate.repeat - 1); kPaint();
+        });
+        kbody.querySelector(".kplaypause").addEventListener("click", function () {
+          if (kstate.playing >= 0 && !kaudio.paused) { kaudio.pause(); kPaint(); }
+          else if (kstate.playing >= 0 && kaudio.paused && kaudio.src) { kaudio.play().catch(function () {}); kPaint(); }
+          else { kstate.repeatLeft = kstate.repeat - 1; kPlay(gotoAyah && gotoAyah > 1 ? gotoAyah - 1 : 0); }
+        });
+        kbody.querySelector(".kprevayah").addEventListener("click", function () {
+          kstate.repeatLeft = kstate.repeat - 1;
+          kPlay(Math.max(0, (kstate.playing < 0 ? 0 : kstate.playing - 1)));
+        });
+        kbody.querySelector(".knextayah").addEventListener("click", function () {
+          kstate.repeatLeft = kstate.repeat - 1;
+          kPlay(Math.min(kstate.ayahs.length - 1, kstate.playing + 1));
+        });
+        function setKFont(f) {
+          kstate.font = Math.min(60, Math.max(28, f)); lsSet("qKidsFont", kstate.font);
+          kbody.querySelector(".ktext").style.fontSize = kstate.font + "px";
+        }
+        kbody.querySelector(".kfontinc").addEventListener("click", function () { setKFont(kstate.font + 2); });
+        kbody.querySelector(".kfontdec").addEventListener("click", function () { setKFont(kstate.font - 2); });
+        kbody.querySelectorAll(".kayah").forEach(function (el) {
+          el.setAttribute("tabindex", "0"); el.setAttribute("role", "button");
+          el.setAttribute("title", "اضغط للاستماع والترديد");
+          function tap() {
+            kstate.repeatLeft = kstate.repeat - 1;
+            kPlay(+el.getAttribute("data-ayah"));
+          }
+          el.addEventListener("click", tap);
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); }
+          });
+        });
+        kDlBtn.addEventListener("click", function () {
+          var urls = kidsURLs(), done = 0, failed = 0;
+          kDlBtn.disabled = true;
+          kDlProg.textContent = "⏳ جارٍ التنزيل ٠٪";
+          var queue = urls.slice();
+          function worker() {
+            var u = queue.shift(); if (!u) return Promise.resolve();
+            return fetch(u, { mode: "no-cors" }).catch(function () { failed++; }).then(function () {
+              done++;
+              kDlProg.textContent = "⏳ جارٍ التنزيل " + arNum(Math.round(done * 100 / urls.length)) + "٪";
+              return worker();
+            });
+          }
+          Promise.all([worker(), worker(), worker()]).then(function () {
+            kDlBtn.disabled = false;
+            if (failed) kDlProg.textContent = "تعذّر تنزيل بعض الآيات — أعد المحاولة بالإنترنت";
+            else { kDlBtn.textContent = "✓ السورة محفوظة"; kDlProg.textContent = "تشتغل بدون إنترنت"; }
+          });
+        });
+        kPaint();
+        lsSet("qKidsLast", { surah: n, ayah: gotoAyah || 1 });
+      }).catch(function () {
+        kbody.innerHTML = '<div class="kerr">تعذّر تحميل السورة — تحقق من الاتصال بالإنترنت ثم أعد المحاولة.</div>' +
+          '<button type="button" class="kbtn2 kback">→ كل السور</button>';
+        kbody.querySelector(".kback").addEventListener("click", kShowList);
+      });
+    }
+    function openKids() {
+      kpanel.hidden = false; kpanel.classList.add("open");
+      try {
+        var r = kpanel.requestFullscreen ? kpanel.requestFullscreen() :
+          (kpanel.webkitRequestFullscreen ? kpanel.webkitRequestFullscreen() : null);
+        if (r && r.catch) r.catch(function () {});
+      } catch (e) {}
+      precacheLibrary(); startAudioDownload();
+      kShowList();
+    }
+    function closeKids() {
+      kStop();
+      if (fsActive()) exitFs();
+      kpanel.hidden = true; kpanel.classList.remove("open"); kbtn.focus();
+    }
+    kbtn.addEventListener("click", openKids);
+    kpanel.querySelector(".kx").addEventListener("click", closeKids);
+    document.addEventListener("keydown", function (e) {
+      if (!kpanel.hidden && (e.key === "Escape" || e.keyCode === 461 || e.keyCode === 10009)) {
+        e.preventDefault(); e.stopPropagation(); closeKids();
+      }
+    }, true);
     window.__pwaQuran = {
-      open: open, close: close, openSurah: openSurah, openMushaf: openMushaf, closeMushaf: closeMushaf, openMushafSurah: rOpenSurah, showTafsir: showTafsir,
+      open: open, close: close, openSurah: openSurah, openMushaf: openMushaf, closeMushaf: closeMushaf, openMushafSurah: rOpenSurah, openKids: openKids, closeKids: closeKids, openKidsSurah: kOpenSurah, kidsReciters: KIDS_RECITERS, kstate: kstate, showTafsir: showTafsir,
       showHadithBooks: showHadithBooks, openHadithSection: openHadithSection,
       reciters: RECITERS, readingReciters: readingReciters, surahs: SURAHS, state: state, rstate: rstate, audioURL: audioURL,
       precacheLibrary: precacheLibrary, libState: libState,
@@ -2031,7 +2381,7 @@
     /* Auto-download recitations by itself on first open, no tap. */
     setTimeout(function () { startAudioDownload(); }, 6000);
     window.addEventListener("online", function () { precacheLibrary(); startAudioDownload(); });
-    return { open: open, close: close, openMushaf: openMushaf, closeMushaf: closeMushaf };
+    return { open: open, close: close, openMushaf: openMushaf, closeMushaf: closeMushaf, openKids: openKids, closeKids: closeKids };
   })();
 
 
@@ -2337,10 +2687,13 @@
     var rm = document.createElement("button");
     rm.type = "button"; rm.className = "pwaMenuEntry"; rm.dataset.id = "pwaReadMushaf";
     rm.innerHTML = "<i>📖</i><span>مصحف القراءة</span>";
+    var kd = document.createElement("button");
+    kd.type = "button"; kd.className = "pwaMenuEntry"; kd.dataset.id = "pwaKidsQuran";
+    kd.innerHTML = "<i>🧒</i><span>قرآن كريم لتعليم الأطفال</span>";
     var fx = document.createElement("button");
     fx.type = "button"; fx.className = "pwaMenuEntry"; fx.dataset.id = "pwaFxBtn";
     fx.innerHTML = "<i>🍂</i><span>المؤثرات</span>";
-    [head, q, rm, fx].forEach(function (el) {
+    [head, q, rm, kd, fx].forEach(function (el) {
       if (anchor) menu.insertBefore(el, anchor); else menu.appendChild(el);
     });
 
@@ -2492,14 +2845,16 @@
     var tcard = document.querySelector(".tcard");
     var quran = document.getElementById("pwaQuran");
     var mushaf = document.getElementById("pwaReadMushaf");
+    var kids = document.getElementById("pwaKidsQuran");
     var fx = document.getElementById("pwaFxBtn");
     if (!tcard || !quran || !mushaf || !fx || document.getElementById("pwaBelowTable")) return;
     var row = document.createElement("div");
     row.id = "pwaBelowTable";
     row.setAttribute("role", "group");
-    row.setAttribute("aria-label", "القرآن الكريم ومصحف القراءة والمؤثرات");
+    row.setAttribute("aria-label", "القرآن الكريم ومصحف القراءة وقرآن الأطفال والمؤثرات");
     row.appendChild(quran);
     row.appendChild(mushaf);
+    if (kids) row.appendChild(kids);
     row.appendChild(fx);
     tcard.appendChild(row);
     /* عبدالله: icons row NOT always visible — weather strip tap
@@ -2507,7 +2862,7 @@
     var wx = document.getElementById("wxc");
     if (wx) {
       wx.setAttribute("aria-controls", "pwaBelowTable");
-      wx.title = "إظهار / إخفاء القرآن الكريم ومصحف القراءة والمؤثرات";
+      wx.title = "إظهار / إخفاء القرآن الكريم ومصحف القراءة وقرآن الأطفال والمؤثرات";
     }
   })();
 

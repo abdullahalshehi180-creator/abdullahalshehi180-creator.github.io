@@ -726,7 +726,7 @@ html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not
    عبدالله screenshot: gold ovals stretched wide, number low over
    ornaments (﴿﴾ brackets inside). Brackets removed in JS; here a
    fixed round medallion, number perfectly centered, 3-digit fits. */
-#qlib .qayahnum,#rmushaf .qayahnum{display:inline-flex!important;align-items:center;justify-content:center;
+#qlib .qayahnum,#rmushaf .qayahnum,#kidsquran .qayahnum{display:inline-flex!important;align-items:center;justify-content:center;
  width:1.5em;height:1.5em;min-width:1.5em;padding:0!important;margin:0 .12em;
  aspect-ratio:1/1;border-radius:50%!important;box-sizing:border-box;
  font-size:.58em!important;line-height:1!important;font-weight:800;white-space:nowrap;
@@ -781,7 +781,7 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
 @media print{#pwaReadMushaf,#rmushaf{display:none!important}}
 /* optical centering: Arabic-Indic digits sit low; lift inside circle.
    3-digit numbers get a slightly larger round medallion, smaller font. */
-#qlib .qayahnum,#rmushaf .qayahnum{padding-bottom:.16em!important}
+#qlib .qayahnum,#rmushaf .qayahnum,#kidsquran .qayahnum{padding-bottom:.16em!important}
 #qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{
  width:1.85em;height:1.85em;min-width:1.85em;font-size:.5em!important}
 
@@ -790,7 +790,7 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
    the number perfectly centred and the medallion round, not a
    stretched oval. Brackets sit as decoration at the inner edges;
    the number itself is flex-centred, incl. 3-digit numbers. */
-#qlib .qayahnum,#rmushaf .qayahnum{position:relative;
+#qlib .qayahnum,#rmushaf .qayahnum,#kidsquran .qayahnum{position:relative;
  width:1.72em;height:1.72em;min-width:1.72em}
 #qlib .qayahnum::before,#rmushaf .qayahnum::before,
 #qlib .qayahnum::after,#rmushaf .qayahnum::after{
@@ -831,7 +831,7 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
 }
 @media print{#pwaBelowTable{display:none!important}}
 /* medallion ornament tuning: brackets smaller, behind the number */
-#qlib .qayahnum,#rmushaf .qayahnum{z-index:0;font-size:.68em!important}
+#qlib .qayahnum,#rmushaf .qayahnum,#kidsquran .qayahnum{z-index:0;font-size:.68em!important}
 #qlib .qayahnum::before,#rmushaf .qayahnum::before,
 #qlib .qayahnum::after,#rmushaf .qayahnum::after{
  font-size:.8em;z-index:-1;transform:translateY(-50%)}
@@ -875,7 +875,7 @@ body.pwa-tools-on #pwaReadMushaf{opacity:1;visibility:visible;pointer-events:aut
  #rmushaf .rfxbtn,#rmushaf .rtheme,#rmushaf .rx{padding:7px 8px;font-size:13px}
 }
 /* keep medallion diameter as before despite larger centred number */
-#qlib .qayahnum,#rmushaf .qayahnum{width:1.47em;height:1.47em;min-width:1.47em}
+#qlib .qayahnum,#rmushaf .qayahnum,#kidsquran .qayahnum{width:1.47em;height:1.47em;min-width:1.47em}
 #qlib .qayahnum[data-digits="3"],#rmushaf .qayahnum[data-digits="3"]{
  width:2.05em;height:2.05em;min-width:2.05em}
 
@@ -916,7 +916,7 @@ html body #hbg:focus,html body #hbg:focus-visible{
 /* ===== Oval ayah medallion (v2.0.36) =====
    عبدالله: between ayahs keep the OVAL shape, not circular,
    with the number inside and the engraving/ornament (نقشة). */
-#qlib .qayahnum,#rmushaf .qayahnum{
+#qlib .qayahnum,#rmushaf .qayahnum,#kidsquran .qayahnum{
  width:2.35em!important;height:1.58em!important;min-width:2.35em!important;
  aspect-ratio:auto!important;border-radius:50%!important;
  background:radial-gradient(ellipse at 35% 30%,#fff6d5,#f0c94f 70%,#d8a93a)!important;
@@ -930,7 +930,7 @@ html body #hbg:focus,html body #hbg:focus-visible{
    عبدالله: number + engraving sit low in the oval — raise a bit
    so they are perfectly centred vertically. Arabic-Indic digit
    ink sits low in its line box, so lift beyond box centre. */
-#qlib .qayahnum,#rmushaf .qayahnum{padding-bottom:.62em!important}
+#qlib .qayahnum,#rmushaf .qayahnum,#kidsquran .qayahnum{padding-bottom:.62em!important}
 #qlib .qayahnum::before,#rmushaf .qayahnum::before,
 #qlib .qayahnum::after,#rmushaf .qayahnum::after{transform:translateY(-78%)}
 
@@ -993,3 +993,41 @@ body.tv-mode #pwaAlarmStop{display:none}
 #rmushaf.rdark .raudiostatus{color:#ffd977;background:rgba(216,169,58,.08)}
 #rmushaf .rayah.playing{background:#f7e3a1;color:#000;box-shadow:inset 0 0 0 2px #c9a227;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #rmushaf .qerr{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#7a1f2b;color:#fff;font-weight:700;text-align:center}
+
+/* ===== 🧒 قرآن كريم لتعليم الأطفال (v2.0.47) ===== */
+#pwaKidsQuran{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(164px + env(safe-area-inset-bottom));min-width:132px;text-align:center;z-index:9998;cursor:pointer;border:1px solid #c9a227;border-radius:999px;padding:9px 16px;background:linear-gradient(180deg,#ffe9a8,#f0c94f);color:#2b0306;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.5);direction:rtl;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px);transition:opacity .25s ease,transform .25s ease,visibility .25s}
+body.pwa-tools-on #pwaKidsQuran{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+#pwaBelowTable>#pwaKidsQuran{background:linear-gradient(180deg,#ffe9a8,#f0c94f)!important;color:#2b0306!important}
+#kidsquran{position:fixed;inset:0;width:100dvw;height:100dvh;z-index:10002;direction:rtl;display:flex;flex-direction:column;background:linear-gradient(180deg,#2a0a14,#12040a);color:#fff8e7;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+#kidsquran[hidden]{display:none}
+#kidsquran .khead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid rgba(216,169,58,.5)}
+#kidsquran .ktitle{font-size:21px;font-weight:900;color:#f0c94f;font-family:"Amiri Quran","Amiri",serif;line-height:1.8}
+#kidsquran .kx{cursor:pointer;border:1px solid #c9a227;border-radius:12px;padding:10px 16px;background:rgba(255,255,255,.06);color:#fbe5ae;font:inherit;font-weight:800;font-size:16px}
+#kidsquran .kbody{flex:1;overflow-y:auto;padding:12px 12px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#fffdf5,#fdf6e0);color:#111}
+#kidsquran .khint{font-size:17px;font-weight:700;line-height:1.9;color:#5c3a00;margin:4px 2px 12px}
+#kidsquran .ktools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 14px}
+#kidsquran .kbtn2,#kidsquran .ksearch{border:1.5px solid rgba(184,134,11,.7);border-radius:14px;padding:12px 16px;background:#fff;color:#111;font:inherit;font-size:17px;font-weight:800}
+#kidsquran .kbtn2{cursor:pointer}
+#kidsquran .kplaypause{background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306;font-size:19px;padding:14px 22px}
+#kidsquran .kdownload{background:linear-gradient(180deg,#ffe9a8,#f0c94f);color:#2b0306}
+#kidsquran .ksearch{flex:1;min-width:180px}
+#kidsquran .know{font-size:17px;font-weight:900;color:#7a1f2b}
+#kidsquran .kaudiostatus{font-size:14px;font-weight:700;color:#5c3a00;line-height:1.8;margin:2px 2px 10px}
+#kidsquran .kerr{font-size:16px;font-weight:700;color:#a30f2e;line-height:1.8}
+#kidsquran .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+#kidsquran .ksurah{display:flex;flex-direction:column;gap:3px;align-items:flex-start;cursor:pointer;text-align:right;border:1.5px solid rgba(184,134,11,.45);border-radius:16px;padding:14px;background:rgba(255,255,255,.65);color:#111;font:inherit}
+#kidsquran .knum{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1.5px solid #b8860b;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d5,#f0c94f);color:#5c3a00;font-weight:900;font-size:14px}
+#kidsquran .ksname{font-size:20px;font-weight:800;font-family:"Amiri Quran","Amiri",serif;line-height:1.9}
+#kidsquran .ksmeta{font-size:13px;opacity:.75}
+#kidsquran .kpage{border:2px solid rgba(184,134,11,.65);outline:1px solid rgba(184,134,11,.35);outline-offset:5px;border-radius:12px;padding:18px 16px 26px;margin:6px 5px;background:rgba(255,255,255,.4)}
+#kidsquran .ksurahhead{text-align:center;color:#7a1f2b;font-size:34px;margin:4px 0 10px;font-family:"Amiri Quran","Amiri",serif;line-height:1.9}
+#kidsquran .kbasmala{text-align:center;font-size:34px;margin:8px 0 18px;color:#000;font-family:"Amiri Quran","Amiri",serif;line-height:1.9}
+#kidsquran .ktext{line-height:2.3;text-align:center;color:#000;font-family:"Amiri Quran","Amiri","Scheherazade New","Traditional Arabic",serif}
+#kidsquran .kayah{display:block;border-radius:14px;padding:6px 10px;margin:6px 0;cursor:pointer;text-align:center}
+#kidsquran .kayah.playing{background:#f7e3a1;box-shadow:inset 0 0 0 2px #c9a227}
+#kidsquran .kword{border-radius:8px;padding:0 2px}
+#kidsquran .kword.playing{background:#7a1f2b;color:#fff;box-shadow:0 0 0 2px #f0c94f}
+#kidsquran .kload{padding:22px;text-align:center;font-size:18px;font-weight:700;color:#5c3a00}
+#kidsquran .qayahnum{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle}
+@media (max-width:600px){#kidsquran .ktitle{font-size:18px}#kidsquran .kgrid{grid-template-columns:1fr 1fr}#kidsquran .kbody{padding:8px 8px calc(16px + env(safe-area-inset-bottom))}#kidsquran .kpage{padding:14px 10px 22px}}
+@media print{#pwaKidsQuran,#kidsquran{display:none!important}}
