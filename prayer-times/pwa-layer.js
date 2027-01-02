@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.39";
+  var PWA_VERSION = "v2.0.40";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -1517,6 +1517,12 @@
       ["snow", "❄️ تساقط الثلوج"],
       ["rain", "🌧️ الأمطار"],
       ["flowers", "🌸 تساقط الزهور"],
+      ["stars", "✨ نجوم متلألئة"],
+      ["bubbles", "🫧 فقاعات"],
+      ["hearts", "💗 قلوب"],
+      ["butterflies", "🦋 فراشات"],
+      ["goldrain", "🌟 مطر ذهبي"],
+      ["rosepetals", "🌹 أوراق ورد حمراء"],
       ["auto", "تلقائي حسب الفصل"]
     ];
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1585,7 +1591,7 @@
     }
 
     function count() {
-      var base = active === "rain" ? 90 : 55;
+      var base = (active === "rain" || active === "goldrain") ? 90 : 55;
       var scaled = Math.round(base * Math.min(2, Math.max(.6, W / 700)));
       return Math.min(W < 600 ? 60 : 120, scaled);
     }
@@ -1598,7 +1604,9 @@
       p.phase = Math.random() * Math.PI * 2;
       p.sway = 14 + Math.random() * 26;            /* sway amplitude px */
       p.hue = Math.random();
-      if (active === "rain") { p.vy = 620 + Math.random() * 380; p.vx = -70 - Math.random() * 40; }
+      if (active === "rain" || active === "goldrain") { p.vy = 620 + Math.random() * 380; p.vx = -70 - Math.random() * 40; }
+      else if (active === "bubbles") { p.vy = -(26 + Math.random() * 40); p.vx = 0; }
+      else if (active === "butterflies") { p.vy = 18 + Math.random() * 26; p.vx = -20 + Math.random() * 40; }
       else if (active === "snow") { p.vy = 34 + Math.random() * 46; p.vx = 0; }
       else { p.vy = 30 + Math.random() * 42; p.vx = -8 + Math.random() * 16; }
       return p;
@@ -1654,7 +1662,80 @@
       ctx.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); ctx.stroke();
       ctx.restore();
     }
-    var DRAW = { leaves: drawLeaf, flowers: drawPetal, snow: drawSnow, rain: drawRain };
+    
+    function drawStar(p, t) {
+      var s = (5 + 5 * p.s) * (0.75 + 0.35 * Math.sin(t / 350 + p.phase * 4));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * .4);
+      ctx.globalAlpha = .85; ctx.fillStyle = "#f6d365";
+      ctx.shadowColor = "rgba(246,211,101,.9)"; ctx.shadowBlur = 8;
+      ctx.beginPath();
+      for (var i = 0; i < 8; i++) {
+        var r = i % 2 ? s * .38 : s, a = i * Math.PI / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    function drawBubble(p) {
+      var r = 5 + 9 * p.s;
+      ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = "#8fc7e8"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = .75; ctx.fillStyle = "rgba(255,255,255,.85)";
+      ctx.beginPath(); ctx.arc(p.x - r * .35, p.y - r * .4, r * .22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    var HEART = ["#e75480", "#d6336c", "#f2789f", "#c2185b"];
+    function drawHeart(p) {
+      var s = 8 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.phase) * .35);
+      ctx.globalAlpha = .82; ctx.fillStyle = HEART[(p.hue * HEART.length) | 0];
+      ctx.beginPath();
+      ctx.moveTo(0, s * .9);
+      ctx.bezierCurveTo(-s * 1.25, 0, -s * .75, -s, 0, -s * .35);
+      ctx.bezierCurveTo(s * .75, -s, s * 1.25, 0, 0, s * .9);
+      ctx.fill(); ctx.restore();
+    }
+    var WING = ["#7b6fd6", "#e08bb8", "#5aa9d6", "#e8a34c", "#6fc48a"];
+    function drawButterfly(p, t) {
+      var s = 9 * p.s, flap = .45 + .55 * Math.abs(Math.sin(t / 140 + p.phase * 5));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.phase) * .4);
+      ctx.globalAlpha = .88; ctx.fillStyle = WING[(p.hue * WING.length) | 0];
+      [-1, 1].forEach(function (d) {
+        ctx.save(); ctx.scale(d * flap, 1);
+        ctx.beginPath(); ctx.ellipse(s * .62, -s * .32, s * .62, s * .42, -.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(s * .55, s * .38, s * .5, s * .34, .5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      ctx.globalAlpha = .95; ctx.fillStyle = "#3a2a1a";
+      ctx.beginPath(); ctx.ellipse(0, 0, s * .14, s * .62, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    function drawGoldRain(p) {
+      ctx.save(); ctx.globalAlpha = .75; ctx.strokeStyle = "#f0c94f";
+      ctx.lineWidth = 2; ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(240,201,79,.8)"; ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * .02, p.y - p.vy * .02); ctx.stroke();
+      ctx.restore();
+    }
+    var ROSE = ["#c2183a", "#a30f2e", "#d63350", "#8e0e28"];
+    function drawRosePetal(p) {
+      var s = 9 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = .88; ctx.fillStyle = ROSE[(p.hue * ROSE.length) | 0];
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.bezierCurveTo(s * 1.05, -s * .55, s * .85, s * .65, 0, s);
+      ctx.bezierCurveTo(-s * .85, s * .65, -s * 1.05, -s * .55, 0, -s);
+      ctx.fill();
+      ctx.globalAlpha = .45; ctx.strokeStyle = "#5e0819"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, -s * .8);
+      ctx.quadraticCurveTo(s * .25, 0, 0, s * .85); ctx.stroke();
+      ctx.restore();
+    }
+    var DRAW = { leaves: drawLeaf, flowers: drawPetal, snow: drawSnow, rain: drawRain,
+      stars: drawStar, bubbles: drawBubble, hearts: drawHeart,
+      butterflies: drawButterfly, goldrain: drawGoldRain, rosepetals: drawRosePetal };
     function frame(t) {
       if (!running) return;
       raf = requestAnimationFrame(frame);
@@ -1664,11 +1745,12 @@
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i];
         p.y += p.vy * dt;
-        p.x += p.vx * dt + Math.sin(t / 900 + p.phase) * p.sway * dt * (active === "rain" ? .08 : 1);
+        p.x += p.vx * dt + Math.sin(t / 900 + p.phase) * p.sway * dt * ((active === "rain" || active === "goldrain") ? .08 : 1);
         p.rot += p.vr * dt;
         if (p.y > H + 34) spawn(p, false);
+        else if (p.y < -40) { spawn(p, false); p.y = H + 30; }
         if (p.x < -40) p.x = W + 30; else if (p.x > W + 40) p.x = -30;
-        draw(p);
+        draw(p, t);
       }
     }
     function start() {
@@ -1737,7 +1819,11 @@
     var CYL=[["burgundy","عنابي","#8e1738"],["gold","ذهبي","#a87408"],
       ["emerald","زمردي","#0a8a55"],["royal","أزرق ملكي","#1753b8"],
       ["purple","بنفسجي","#7430b8"],["black","أسود فخم","#262626"],
-      ["turquoise","فيروزي","#0a8a7d"],["pink","وردي","#b8307d"]];
+      ["turquoise","فيروزي","#0a8a7d"],["pink","وردي","#b8307d"],
+      ["olive","أخضر زيتوني","#5f7014"],["ruby","أحمر ياقوتي","#a30f2e"],
+      ["sunset","برتقالي غروب","#c65308"],["sky","سماوي","#1d7fb8"],
+      ["silver","فضي","#7d838d"],["copper","نحاسي","#a65e2e"],
+      ["navy","كحلي","#12275e"],["lavender","لافندر","#7556c4"]];
     var cylKey="pwaCylColor";
     function cylStored(){try{var v=localStorage.getItem(cylKey);
       return CYL.some(function(c){return c[0]===v})?v:"burgundy"}catch(e){return "burgundy"}}
@@ -1910,7 +1996,7 @@
       canvas.style.display = on ? "" : "none";
     }
     function count() {
-      var base = active === "rain" ? 46 : 28;
+      var base = (active === "rain" || active === "goldrain") ? 46 : 28;
       return Math.round(base * Math.min(1.6, Math.max(.7, W / 700)));
     }
     function spawn(p, anywhere) {
@@ -1922,7 +2008,9 @@
       p.phase = Math.random() * Math.PI * 2;
       p.sway = 12 + Math.random() * 22;
       p.hue = Math.random();
-      if (active === "rain") { p.vy = 520 + Math.random() * 320; p.vx = -60 - Math.random() * 30; }
+      if (active === "rain" || active === "goldrain") { p.vy = 520 + Math.random() * 320; p.vx = -60 - Math.random() * 30; }
+      else if (active === "bubbles") { p.vy = -(22 + Math.random() * 34); p.vx = 0; }
+      else if (active === "butterflies") { p.vy = 15 + Math.random() * 22; p.vx = -16 + Math.random() * 32; }
       else if (active === "snow") { p.vy = 30 + Math.random() * 40; p.vx = 0; }
       else { p.vy = 26 + Math.random() * 38; p.vx = -7 + Math.random() * 14; }
       return p;
@@ -1978,7 +2066,80 @@
       ctx.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); ctx.stroke();
       ctx.restore();
     }
-    var DRAW = { leaves: drawLeaf, flowers: drawPetal, snow: drawSnow, rain: drawRain };
+    
+    function drawStar(p, t) {
+      var s = (5 + 5 * p.s) * (0.75 + 0.35 * Math.sin(t / 350 + p.phase * 4));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * .4);
+      ctx.globalAlpha = .85; ctx.fillStyle = "#f6d365";
+      ctx.shadowColor = "rgba(246,211,101,.9)"; ctx.shadowBlur = 8;
+      ctx.beginPath();
+      for (var i = 0; i < 8; i++) {
+        var r = i % 2 ? s * .38 : s, a = i * Math.PI / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    function drawBubble(p) {
+      var r = 5 + 9 * p.s;
+      ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = "#8fc7e8"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = .75; ctx.fillStyle = "rgba(255,255,255,.85)";
+      ctx.beginPath(); ctx.arc(p.x - r * .35, p.y - r * .4, r * .22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    var HEART = ["#e75480", "#d6336c", "#f2789f", "#c2185b"];
+    function drawHeart(p) {
+      var s = 8 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.phase) * .35);
+      ctx.globalAlpha = .82; ctx.fillStyle = HEART[(p.hue * HEART.length) | 0];
+      ctx.beginPath();
+      ctx.moveTo(0, s * .9);
+      ctx.bezierCurveTo(-s * 1.25, 0, -s * .75, -s, 0, -s * .35);
+      ctx.bezierCurveTo(s * .75, -s, s * 1.25, 0, 0, s * .9);
+      ctx.fill(); ctx.restore();
+    }
+    var WING = ["#7b6fd6", "#e08bb8", "#5aa9d6", "#e8a34c", "#6fc48a"];
+    function drawButterfly(p, t) {
+      var s = 9 * p.s, flap = .45 + .55 * Math.abs(Math.sin(t / 140 + p.phase * 5));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.phase) * .4);
+      ctx.globalAlpha = .88; ctx.fillStyle = WING[(p.hue * WING.length) | 0];
+      [-1, 1].forEach(function (d) {
+        ctx.save(); ctx.scale(d * flap, 1);
+        ctx.beginPath(); ctx.ellipse(s * .62, -s * .32, s * .62, s * .42, -.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(s * .55, s * .38, s * .5, s * .34, .5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      ctx.globalAlpha = .95; ctx.fillStyle = "#3a2a1a";
+      ctx.beginPath(); ctx.ellipse(0, 0, s * .14, s * .62, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    function drawGoldRain(p) {
+      ctx.save(); ctx.globalAlpha = .75; ctx.strokeStyle = "#f0c94f";
+      ctx.lineWidth = 2; ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(240,201,79,.8)"; ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * .02, p.y - p.vy * .02); ctx.stroke();
+      ctx.restore();
+    }
+    var ROSE = ["#c2183a", "#a30f2e", "#d63350", "#8e0e28"];
+    function drawRosePetal(p) {
+      var s = 9 * p.s;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = .88; ctx.fillStyle = ROSE[(p.hue * ROSE.length) | 0];
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.bezierCurveTo(s * 1.05, -s * .55, s * .85, s * .65, 0, s);
+      ctx.bezierCurveTo(-s * .85, s * .65, -s * 1.05, -s * .55, 0, -s);
+      ctx.fill();
+      ctx.globalAlpha = .45; ctx.strokeStyle = "#5e0819"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, -s * .8);
+      ctx.quadraticCurveTo(s * .25, 0, 0, s * .85); ctx.stroke();
+      ctx.restore();
+    }
+    var DRAW = { leaves: drawLeaf, flowers: drawPetal, snow: drawSnow, rain: drawRain,
+      stars: drawStar, bubbles: drawBubble, hearts: drawHeart,
+      butterflies: drawButterfly, goldrain: drawGoldRain, rosepetals: drawRosePetal };
     function frame(t) {
       if (!running) return;
       raf = requestAnimationFrame(frame);
@@ -1988,11 +2149,12 @@
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i];
         p.y += p.vy * dt;
-        p.x += p.vx * dt + Math.sin(t / 900 + p.phase) * p.sway * dt * (active === "rain" ? .08 : 1);
+        p.x += p.vx * dt + Math.sin(t / 900 + p.phase) * p.sway * dt * ((active === "rain" || active === "goldrain") ? .08 : 1);
         p.rot += p.vr * dt;
         if (p.y > H + 30) spawn(p, false);
+        else if (p.y < -36) { spawn(p, false); p.y = H + 26; }
         if (p.x < -36) p.x = W + 26; else if (p.x > W + 36) p.x = -26;
-        draw(p);
+        draw(p, t);
       }
     }
     function start() {
