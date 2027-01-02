@@ -1061,3 +1061,13 @@ html body #wxc{transform:translateY(calc(46px/max(var(--sc,1),.15)))!important}
 html body.sc2on #s2t h3,html body.sc2on #s2t p{line-height:2.1!important;margin:0 0 .7em!important}
 html body #post.on #ptx{line-height:2.1!important}
 html body #post.on #ptx h3,html body #post.on #ptx p{line-height:2.1!important;margin:0 0 .7em!important}
+
+/* ===== v2.0.55: more spacing between prayer rows =====
+   عبدالله: «حاول تباعد بين الصفوف لسه بحقات بسيطة، حتى يكون
+   كل صف بعيد عن الثاني وما يأثرش». Border-spacing only. */
+@media (max-width:600px) and (orientation:portrait){
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body #app .tcard table{border-spacing:0 26px!important}
+}
+@media (min-width:601px){
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body #app .tcard table{border-spacing:0 28px!important}
+}
