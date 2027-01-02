@@ -981,3 +981,15 @@ body.tv-mode #pwaAlarmStop{display:none}
 /* v2.0.45: auto-download recitations status (panel + menu) */
 #qlib .qaudiostatus{padding:6px 16px calc(8px + env(safe-area-inset-bottom));font-size:12.5px;color:#ffd977;border-top:1px solid rgba(216,169,58,.2);line-height:1.6;text-align:center}
 #hmb .pwaAudioDLStatus{margin:8px 6px 2px;text-align:center;font-weight:900;color:#f6d365;font-size:13px;line-height:1.7}
+
+/* v2.0.46: recitation in reading mushaf (عبدالله: قراءات وأصوات وتحميل جاهز هنا أيضاً) */
+#rmushaf .rsel{max-width:190px;font-weight:700;cursor:pointer}
+#rmushaf .rplaypause{background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306;border-color:#8a6d1f;font-weight:900}
+#rmushaf .rdownload{background:linear-gradient(180deg,#f0c94f,#c9a227);color:#2b0306;border:2px solid #8a6d1f;font-weight:900;font-size:16px;padding:11px 18px;box-shadow:0 3px 10px rgba(184,134,11,.45)}
+#rmushaf .rdownload:disabled{opacity:.65}
+#rmushaf .rdlprog,#rmushaf .rnow{font-weight:800;font-size:14px;color:#7a1f2b}
+#rmushaf.rdark .rdlprog,#rmushaf.rdark .rnow{color:#ffd977}
+#rmushaf .raudiostatus{margin:0 0 10px;padding:7px 12px;border:1px solid rgba(216,169,58,.45);border-radius:10px;font-size:12.5px;line-height:1.6;text-align:center;color:#7a1f2b;background:rgba(240,201,79,.14)}
+#rmushaf.rdark .raudiostatus{color:#ffd977;background:rgba(216,169,58,.08)}
+#rmushaf .rayah.playing{background:#f7e3a1;color:#000;box-shadow:inset 0 0 0 2px #c9a227;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#rmushaf .qerr{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#7a1f2b;color:#fff;font-weight:700;text-align:center}
