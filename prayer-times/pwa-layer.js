@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.52";
+  var PWA_VERSION = "v2.0.53";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -279,6 +279,40 @@
     var triggersOK = supported && "showTrigger" in Notification.prototype &&
       typeof window.TimestampTrigger === "function";
     var timers = [], lastEvents = [], lastSig = "", lastDay = "";
+    var scheduleGen = 0, armedCount = 0;
+    function firedKey(ev, when) {
+      return "ptFired:" + ev.kind + ":" + ev.i + ":" + when.getFullYear() + "-" +
+        (when.getMonth() + 1) + "-" + when.getDate();
+    }
+    function alreadyFired(ev, when) {
+      try { return localStorage.getItem(firedKey(ev, when)) === "1"; } catch (e) { return false; }
+    }
+    function markFired(ev, when) {
+      try {
+        localStorage.setItem(firedKey(ev, when), "1");
+        /* prune old fired keys */
+        for (var i = localStorage.length - 1; i >= 0; i--) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf("ptFired:") === 0 && k !== firedKey(ev, when)) {
+            var d = k.split(":").pop().split("-");
+            if (new Date(+d[0], +d[1] - 1, +d[2]).getTime() < Date.now() - 2 * 864e5)
+              localStorage.removeItem(k);
+          }
+        }
+      } catch (e) {}
+    }
+    /* Single firing path for the long timer AND the minute watchdog,
+       deduped by a persisted fired-key so it rings exactly once. */
+    function fireEvent(ev, when) {
+      if (!enabled() || alreadyFired(ev, when)) return false;
+      markFired(ev, when);
+      var p = payload(ev, when);
+      alarmSound(p.title);
+      registration().then(function (reg) {
+        return reg.showNotification(p.title, p.options);
+      }).catch(function () {});
+      return true;
+    }
     var btn = document.createElement("button");
     btn.type = "button"; btn.id = "pwaBell";
     if (!isTV) document.body.appendChild(btn);
@@ -320,6 +354,10 @@
       var s = digits(text), m = s.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
       if (!m) return null;
       var h = +m[1], min = +m[2];
+      /* Arabic-numeral display format reverses the time (mm:hh,
+         e.g. "٤٠:٠٥ص"); swap back or every row parses to null
+         and no real adhan timer is ever armed. */
+      if (h > 23 && min <= 12) { var tmp = h; h = min; min = tmp; }
       if (/م|PM/i.test(s) && h < 12) h += 12;
       if (/ص|AM/i.test(s) && h === 12) h = 0;
       if (h > 23 || min > 59) return null;
@@ -332,8 +370,10 @@
     /* Today's adhan/iqama from the table; null while the table shows
        another day (day navigation) or has not rendered yet. */
     function readSchedule() {
-      var dayh = document.getElementById("dayh");
-      if (!dayh || !/\btoday\b/.test(dayh.className)) return null;
+      /* Even if the table is left showing another day (day
+         navigation), still schedule from it: times differ by about
+         a minute, while returning null left NO timers armed at
+         all and the real adhan never rang. */
       var mosque = cellText("mq").replace(/^🕌\s*/, "");
       var cityEl = document.querySelector(".ttl .pnm");
       var city = cityEl ? cityEl.textContent.trim() : "";
@@ -476,8 +516,17 @@
         }).catch(function () {}).then(function () { return done; });
       }).catch(function () {});
     }
+    function clearTriggered() {
+      if (!supported) return Promise.resolve();
+      return registration().then(function (reg) {
+        if (!reg.getNotifications) return;
+        return reg.getNotifications({ includeTriggered: true }).then(function (list) {
+          list.forEach(function (n) { if (/^pt-/.test(n.tag || "")) n.close(); });
+        });
+      }).catch(function () {});
+    }
     function clearAll() {
-      timers.forEach(clearTimeout); timers = [];
+      timers.forEach(clearTimeout); timers = []; armedCount = 0; scheduleGen++;
       if (!supported) return Promise.resolve();
       return registration().then(function (reg) {
         if (!reg.getNotifications) return;
@@ -496,7 +545,7 @@
       var sig = rows.map(function (r) { return r.kind + r.i + "=" + r.min; }).join(",") +
         "|" + (rows[0].mosque || "") + "|" + (rows[0].city || "");
       var day = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate();
-      if (sig === lastSig && day === lastDay && lastEvents.length) return Promise.resolve();
+      if (sig === lastSig && day === lastDay && lastEvents.length && armedCount) return Promise.resolve();
       lastSig = sig; lastDay = day;
       /* Today remaining + tomorrow at the same clock times (approximation
          so a closed app still gets Fajr; opening the app tomorrow
@@ -511,24 +560,31 @@
         });
       });
       lastEvents = events;
-      return clearAll().then(function () {
+      var gen = ++scheduleGen;
+      /* Arm the timers IMMEDIATELY, synchronously. Before, they were
+         only set inside clearAll().then(registration().then(...)):
+         if the service-worker registration promise hung or the
+         async clear raced a second schedule(), NO timer was ever
+         armed — the test button still rang (it calls alarmSound
+         directly) but the real adhan minute passed in silence. */
+      timers.forEach(clearTimeout); timers = []; armedCount = 0;
+      events.forEach(function (item) {
+        var delay = item.when.getTime() - Date.now();
+        if (delay < 2147483647) {
+          armedCount++;
+          timers.push(setTimeout(function () { fireEvent(item.ev, item.when); }, delay));
+        }
+      });
+      return clearTriggered().then(function () {
+        if (gen !== scheduleGen || !triggersOK) return;
         return registration().then(function (reg) {
+          if (gen !== scheduleGen) return;
           events.forEach(function (item) {
             var p = payload(item.ev, item.when);
-            var delay = item.when.getTime() - Date.now();
-            if (delay < 2147483647) {
-              timers.push(setTimeout(function () {
-                if (!enabled()) return;
-                alarmSound(p.title);
-                reg.showNotification(p.title, p.options).catch(function () {});
-              }, delay));
-            }
-            if (triggersOK) {
-              var opts = {};
-              for (var k in p.options) opts[k] = p.options[k];
-              opts.showTrigger = new window.TimestampTrigger(item.when.getTime());
-              reg.showNotification(p.title, opts).catch(function () {});
-            }
+            var opts = {};
+            for (var k in p.options) opts[k] = p.options[k];
+            opts.showTrigger = new window.TimestampTrigger(item.when.getTime());
+            reg.showNotification(p.title, opts).catch(function () {});
           });
         });
       }).catch(function () {});
@@ -752,6 +808,11 @@
         try { localStorage.setItem("pwaNotify", "1"); } catch (e) {}
         lastSig = "";
         lines.push("✓ إذن الإشعارات: مسموح.");
+        schedule(); /* arms timers synchronously */
+        var nxt = lastEvents.filter(function (e) { return e.when.getTime() > Date.now(); })[0];
+        if (nxt) lines.push("⏰ التنبيه الحقيقي القادم: " +
+          (nxt.ev.kind === "adhan" ? "أذان " : "إقامة ") + nxt.ev.name + " " + fmt(nxt.ev.min) +
+          " — مؤقتات مضبوطة: " + armedCount + ".");
         return schedule().then(function () { return registration(); }).then(function (reg) {
           return reg.showNotification(testTitle + " — اختبار", {
             body: "هذا اختبار تنبيه الأذان والإقامة.",
@@ -869,8 +930,37 @@
        schedule() first ran, timers were never set. Re-check every
        30s and reschedule whenever enabled with no live events. */
     setInterval(function () {
-      if (enabled() && !lastEvents.length) { lastSig = ""; schedule(); }
+      if (enabled() && (!lastEvents.length || !armedCount)) { lastSig = ""; schedule(); }
     }, 30000);
+    /* Minute watchdog — the real fix for "test rings, adhan does
+       not": iOS/Android suspend or throttle long setTimeout timers
+       when the screen locks or the app backgrounds, so the armed
+       timer may never fire. Every 15s (and on return to the app)
+       check the table directly: if an adhan/iqama minute is now or
+       just passed (<=3 min, e.g. the phone just woke), fire it
+       through the deduped fireEvent path. */
+    function minuteWatchdog() {
+      if (!enabled()) return;
+      if (!armedCount) { lastSig = ""; schedule(); }
+      var rows = readSchedule();
+      if (!rows) return;
+      var now = new Date();
+      rows.forEach(function (r) {
+        var when = new Date(now.getFullYear(), now.getMonth(), now.getDate(),
+          Math.floor(r.min / 60), r.min % 60, 0, 0);
+        var late = now.getTime() - when.getTime();
+        if (late >= 0 && late <= 3 * 60000) fireEvent(r, when);
+      });
+    }
+    setInterval(minuteWatchdog, 15000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) minuteWatchdog();
+    });
+    window.addEventListener("pageshow", minuteWatchdog);
+    window.addEventListener("focus", minuteWatchdog);
+    /* Prefetch the VAPID key so push subscribe can start inside the
+       user's tap (iOS gesture rules) instead of after a fetch. */
+    if (pushOK && enabled()) fetchVapidKey().catch(function () {});
     window.__pwaNotify = {
       schedule: schedule,
       enabled: enabled,
@@ -881,7 +971,9 @@
       readSchedule: readSchedule,
       test: testAlarm, bell: bell, speak: speak, stopAlarm: stopAlarm, alarmSound: alarmSound,
       pushSubscribe: pushSubscribe, pushError: function () { return lastPushError; },
-      alarmState: function () { return alarm ? { kind: alarm.kind, phase: alarm.phase, cycle: alarm.cycle } : null; }
+      alarmState: function () { return alarm ? { kind: alarm.kind, phase: alarm.phase, cycle: alarm.cycle } : null; },
+      armedCount: function () { return armedCount; },
+      minuteWatchdog: minuteWatchdog, fireEvent: fireEvent
     };
     return { schedule: schedule };
   })();
