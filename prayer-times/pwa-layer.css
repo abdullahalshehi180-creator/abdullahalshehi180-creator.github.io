@@ -977,3 +977,7 @@ body.tv-mode #pwaAlarmStop{display:none}
 /* v2.0.44: credit line at top of dropdown above «تحديث فوري» (عبدالله) */
 #hmb .pwaMenuCredit{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 10px;padding:12px 10px;text-align:center;background:linear-gradient(180deg,rgba(246,211,101,.18),rgba(216,169,58,.08));border:2px solid #d8a93a;border-radius:14px;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-weight:900!important;font-size:17px!important;line-height:1.7;text-shadow:0 2px 3px #000,0 0 8px rgba(0,0,0,.9),0 0 16px rgba(216,169,58,.55)!important;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,233,168,.5)}
 #hmb .pwaMenuCredit .pwaCreditFlag{font-size:26px;line-height:1;text-shadow:none!important;flex:0 0 auto}
+
+/* v2.0.45: auto-download recitations status (panel + menu) */
+#qlib .qaudiostatus{padding:6px 16px calc(8px + env(safe-area-inset-bottom));font-size:12.5px;color:#ffd977;border-top:1px solid rgba(216,169,58,.2);line-height:1.6;text-align:center}
+#hmb .pwaAudioDLStatus{margin:8px 6px 2px;text-align:center;font-weight:900;color:#f6d365;font-size:13px;line-height:1.7}

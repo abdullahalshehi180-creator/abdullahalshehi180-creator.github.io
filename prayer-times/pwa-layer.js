@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.44";
+  var PWA_VERSION = "v2.0.45";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -860,7 +860,17 @@
       ["ar.hudhaify", "علي بن عبد الرحمن الحذيفي", 128, ""],
       ["ar.muhammadayyoub", "محمد أيوب", 128, ""],
       ["ar.abdullahbasfar", "عبد الله بصفر", 192, ""],
-      ["ar.muhammadjibreel", "محمد جبريل", 128, ""]
+      ["ar.muhammadjibreel", "محمد جبريل", 128, ""],
+      /* More beautiful voices added at عبدالله's request, mp3quran
+         servers verified live Range 206 (001/036/067/114); محمد البراك
+         has 63 surahs in the source, missing list per mp3quran API. */
+      ["mp3:badr-turki", "بدر التركي", 0, "https://cdn.mp3quran.net/audio/badr-turki/r1/"],
+      ["mp3:adel-kalbani", "عادل الكلباني", 0, "https://cdn.mp3quran.net/audio/adel-kalbani/r1/"],
+      ["mp3:khalid-qahtani", "خالد القحطاني", 0, "https://cdn.mp3quran.net/audio/khalid-qahtani/r1/"],
+      ["mp3:anas-emadi", "أنس العمادي", 0, "https://cdn.mp3quran.net/audio/anas-emadi/r1/"],
+      ["mp3:yousef-shoaey", "يوسف الشويعي", 0, "https://cdn.mp3quran.net/audio/yousef-shoaey/r1/"],
+      ["mp3:muhammad-barrak", "محمد البراك", 0, "https://cdn.mp3quran.net/audio/muhammad-barrak/r1/",
+        [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 43, 46, 47, 48, 49, 58, 59, 60, 61, 62, 63, 64, 65, 66]]
     ];
     /* Ahl as-Sunnah tafsirs, Saudi references first: التفسير الميسر
        (مجمع الملك فهد), السعدي, ابن كثير via Quran.com API; الجلالين
@@ -1046,8 +1056,9 @@
         '<button type="button" data-tab="books">كتب دينية</button>' +
       '</div>' +
       '<div class="qbody"></div>' +
-      '<div class="qfoot">المصادر: المصحف العثماني (مجمع الملك فهد)، والتفسير والتلاوات والحديث من مراجع موثوقة. التلاوة والتفسير بالإنترنت.</div>' +
-      '<div class="qoffline"></div>';
+      '<div class="qfoot">المصادر: المصحف العثماني (مجمع الملك فهد)، والتفسير والتلاوات والحديث من مراجع موثوقة.</div>' +
+      '<div class="qoffline"></div>' +
+      '<div class="qaudiostatus" aria-live="polite"></div>';
     document.body.appendChild(panel);
     var body = panel.querySelector(".qbody");
     /* Reading background: light mushaf paper by default, toggle dark. */
@@ -1203,6 +1214,142 @@
         ? "الآية " + arNum(state.playing + 1) + " من " + arNum(state.ayahs.length) : "";
     }
 
+
+    /* ----- Auto-download manager (عبدالله: «حمّل كل القراء وخلهم
+       جاهزين، الواحد يفتح القرآن يشتغل direct ما ينتظر التحميل») -----
+       Bundling every reciter into the app is impossible (gigabytes),
+       so the app itself downloads them in the background with NO user
+       tap: selected reciter first (complete), then every other
+       reciter gradually, into prayer-audio-v1. Pauses offline and
+       resumes by itself, low concurrency, skips what is already
+       cached (resume across opens), stops honestly if the device
+       storage fills. First time needs internet once in background;
+       after that any surah plays direct from cache, offline. */
+    var AUDIO_CACHE = "prayer-audio-v1";
+    function reciterURLs(r) {
+      var urls = [], g, n;
+      if (r[2]) {
+        for (g = 1; g <= 6236; g++)
+          urls.push("https://cdn.islamic.network/quran/audio/" + r[2] + "/" + r[0] + "/" + g + ".mp3");
+      } else if (r[3]) {
+        for (n = 1; n <= 114; n++) {
+          if (r[4] && r[4].indexOf(n) !== -1) continue;
+          urls.push(r[3] + ("00" + n).slice(-3) + ".mp3");
+        }
+      }
+      return urls;
+    }
+    var audioDL = { running: false, reciter: "", done: 0, total: 0,
+      recitersDone: 0, recitersTotal: RECITERS.length,
+      complete: false, paused: false, full: false, started: false };
+    var audioDLPriority = null;
+    function audioDLText() {
+      if (audioDL.complete)
+        return "✓ كل التلاوات محفوظة على الجهاز وتشتغل فوراً بدون إنترنت.";
+      if (audioDL.full)
+        return "⏳ تجهيز التلاوات: امتلأت مساحة الجهاز — المحفوظ منها يشتغل فوراً بدون إنترنت.";
+      if (audioDL.paused)
+        return "⏸ تجهيز التلاوات متوقف لعدم وجود إنترنت — يكمل تلقائياً عند عودته.";
+      if (audioDL.running)
+        return "⏳ جارٍ تجهيز التلاوات على الجهاز تلقائياً: " + audioDL.reciter + " " +
+          arNum(audioDL.total ? Math.round(100 * audioDL.done / audioDL.total) : 0) +
+          "٪ — اكتمل " + arNum(audioDL.recitersDone) + " من " +
+          arNum(audioDL.recitersTotal) + " قارئاً. أول مرة فقط في الخلفية، وبعدها تشتغل فوراً بدون انتظار.";
+      return "التلاوات تُجهّز تلقائياً على الجهاز عند أول فتح بالإنترنت، وبعدها تشتغل فوراً بدون انتظار.";
+    }
+    function paintAudioDL() {
+      var el = panel.querySelector(".qaudiostatus");
+      if (el) el.textContent = audioDLText();
+    }
+    function waitOnline() {
+      return new Promise(function (res) {
+        if (navigator.onLine) return res();
+        audioDL.paused = true; paintAudioDL();
+        window.addEventListener("online", function h() {
+          window.removeEventListener("online", h);
+          audioDL.paused = false; paintAudioDL(); res();
+        });
+      });
+    }
+    function startAudioDownload() {
+      if (audioDL.running || audioDL.complete || audioDL.full || !("caches" in window))
+        return Promise.resolve(audioDL);
+      audioDL.running = true; audioDL.started = true; paintAudioDL();
+      if (navigator.storage && navigator.storage.persist)
+        navigator.storage.persist().catch(function () {});
+      return caches.open(AUDIO_CACHE).then(function (cache) {
+        return cache.keys();
+      }).then(function (keys) {
+        var have = {};
+        keys.forEach(function (k) { have[k.url] = 1; });
+        var order = RECITERS.slice();
+        order.sort(function (a, b) {
+          return (a[0] === state.reciter ? -1 : 0) - (b[0] === state.reciter ? -1 : 0);
+        });
+        var saveData = !!(navigator.connection && navigator.connection.saveData);
+        if (saveData) order = order.filter(function (r) { return r[0] === state.reciter; });
+        audioDL.recitersTotal = RECITERS.length;
+        audioDL.recitersDone = 0;
+        var ri = 0;
+        function nextReciter() {
+          if (audioDLPriority) {
+            for (var j = ri; j < order.length; j++) {
+              if (order[j][0] === audioDLPriority) {
+                var mv = order.splice(j, 1)[0];
+                order.splice(ri, 0, mv);
+                break;
+              }
+            }
+            audioDLPriority = null;
+          }
+          if (ri >= order.length) {
+            audioDL.running = false;
+            audioDL.complete = !saveData && audioDL.recitersDone >= RECITERS.length;
+            paintAudioDL();
+            return audioDL;
+          }
+          var r = order[ri++];
+          var all = reciterURLs(r);
+          var urls = all.filter(function (u) { return !have[u]; });
+          audioDL.reciter = r[1]; audioDL.total = all.length;
+          audioDL.done = all.length - urls.length;
+          paintAudioDL();
+          if (!urls.length) { audioDL.recitersDone++; return nextReciter(); }
+          var qi = 0, failed = 0;
+          function worker() {
+            if (audioDLPriority && audioDLPriority !== r[0]) return Promise.resolve();
+            if (qi >= urls.length) return Promise.resolve();
+            var u = urls[qi++];
+            return waitOnline().then(function () {
+              return fetch(u, { mode: "no-cors" });
+            }).then(function () {
+              have[u] = 1; audioDL.done++;
+              if (audioDL.done % 10 === 0 || audioDL.done === audioDL.total) paintAudioDL();
+            }).catch(function () { failed++; }).then(function () {
+              if (audioDL.done % 25 === 0 && navigator.storage && navigator.storage.estimate)
+                return navigator.storage.estimate().then(function (e) {
+                  if (e.quota && e.usage / e.quota > 0.92) { audioDL.full = true; qi = urls.length; }
+                }).catch(function () {});
+            }).then(worker);
+          }
+          return Promise.all([worker(), worker()]).then(function () {
+            if (audioDL.full) { audioDL.running = false; paintAudioDL(); return audioDL; }
+            if (audioDLPriority && audioDLPriority !== r[0]) {
+              ri--; /* this reciter resumes after the newly chosen one */
+              return nextReciter();
+            }
+            if (!failed && audioDL.done >= audioDL.total) audioDL.recitersDone++;
+            paintAudioDL();
+            return nextReciter();
+          });
+        }
+        return nextReciter();
+      }).catch(function () {
+        audioDL.running = false; paintAudioDL(); return audioDL;
+      });
+    }
+    paintAudioDL();
+
     /* ----- Quran tab ----- */
     function surahOptions(sel) {
       return SURAHS.map(function (s, i) {
@@ -1283,6 +1430,7 @@
         body.querySelector(".qback").addEventListener("click", showSurahList);
         body.querySelector(".qreciter").addEventListener("change", function (e) {
           state.reciter = e.target.value; lsSet("qReciter", state.reciter);
+          audioDLPriority = state.reciter; startAudioDownload();
           if (state.playing >= 0) playAyah(state.playing, state.continuous);
           else if (reciterBitrate(state.reciter)) preloadAudio(audioURL(state.globalStart));
           else preloadAudio(surahFileURL());
@@ -1297,6 +1445,16 @@
            starts at once; download button caches whole surah offline. */
         if (reciterBitrate(state.reciter)) { preloadAudio(audioURL(state.globalStart)); preloadAhead(0); }
         else preloadAudio(surahFileURL());
+        /* Prefetch next surah too, so moving on starts direct. */
+        if (n < 114) {
+          var nr = reciterOf(state.reciter);
+          if (reciterBitrate(state.reciter))
+            warmAudio("https://cdn.islamic.network/quran/audio/" + nr[2] + "/" + nr[0] + "/" +
+              (state.globalStart + state.ayahs.length) + ".mp3");
+          else if (nr[3] && !(nr[4] && nr[4].indexOf(n + 1) !== -1))
+            warmAudio(nr[3] + ("00" + (n + 1)).slice(-3) + ".mp3");
+        }
+        startAudioDownload();
         var dlBtn = body.querySelector(".qdownload"), dlProg = body.querySelector(".qdlprog");
         function dlURLs() {
           if (!reciterBitrate(state.reciter)) return [surahFileURL()];
@@ -1546,7 +1704,7 @@
     function open() {
       panel.hidden = false; panel.classList.add("open");
       paintFs(); enterFs();
-      paintLibStatus(); precacheLibrary();
+      paintLibStatus(); precacheLibrary(); paintAudioDL(); startAudioDownload();
       switchTab("quran"); showSurahList();
       var first = panel.querySelector(".qtabs button");
       if (first) first.focus();
@@ -1706,7 +1864,7 @@
           (rpanel.webkitRequestFullscreen ? rpanel.webkitRequestFullscreen() : null);
         if (r && r.catch) r.catch(function () {});
       } catch (e) {}
-      precacheLibrary();
+      precacheLibrary(); startAudioDownload();
       rShowList();
     }
     function closeMushaf() {
@@ -1725,11 +1883,14 @@
       showHadithBooks: showHadithBooks, openHadithSection: openHadithSection,
       reciters: RECITERS, surahs: SURAHS, state: state, audioURL: audioURL,
       precacheLibrary: precacheLibrary, libState: libState,
+      startAudioDownload: startAudioDownload, audioDL: audioDL, audioDLText: audioDLText, reciterURLs: reciterURLs,
       libraryURLs: libraryURLs
     };
     /* First online open: save the whole library in the background. */
     setTimeout(function () { precacheLibrary(); }, 4000);
-    window.addEventListener("online", function () { precacheLibrary(); });
+    /* Auto-download recitations by itself on first open, no tap. */
+    setTimeout(function () { startAudioDownload(); }, 6000);
+    window.addEventListener("online", function () { precacheLibrary(); startAudioDownload(); });
     return { open: open, close: close, openMushaf: openMushaf, closeMushaf: closeMushaf };
   })();
 
@@ -2090,7 +2251,7 @@
       };
       var clearCaches = ("caches" in window)
         ? caches.keys().then(function (keys) {
-            return Promise.all(keys.filter(function (k) { return k !== "prayer-library-v1"; })
+            return Promise.all(keys.filter(function (k) { return k !== "prayer-library-v1" && k !== "prayer-audio-v1"; })
               .map(function (k) { return caches.delete(k); }));
           })
         : Promise.resolve();
@@ -2134,6 +2295,18 @@
     });
     if (upd.nextSibling) menu.insertBefore(alarmTest, upd.nextSibling);
     else menu.appendChild(alarmTest);
+    /* Auto-download status in the menu: «جارٍ تجهيز التلاوات ٪». */
+    var audioStatus = document.createElement("div");
+    audioStatus.className = "pwaAudioDLStatus";
+    audioStatus.setAttribute("aria-live", "polite");
+    function paintMenuAudio() {
+      audioStatus.textContent = (window.__pwaQuran && window.__pwaQuran.audioDLText)
+        ? "🎧 " + window.__pwaQuran.audioDLText() : "";
+    }
+    paintMenuAudio();
+    setInterval(paintMenuAudio, 2000);
+    if (alarmTest.nextSibling) menu.insertBefore(audioStatus, alarmTest.nextSibling);
+    else menu.appendChild(audioStatus);
     setCyl(cylStored());
     window.__pwaCyl={set:setCyl,
       get:function(){return document.body.dataset.pwaCyl||"burgundy"},
