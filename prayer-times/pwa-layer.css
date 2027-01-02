@@ -934,7 +934,7 @@ html body #hbg:focus,html body #hbg:focus-visible{
 #qlib .qayahnum::before,#rmushaf .qayahnum::before,
 #qlib .qayahnum::after,#rmushaf .qayahnum::after{transform:translateY(-78%)}
 
-/* v2.0.39: date line above table (اليوم/التاريخ + prev/next arrows)
+/* v2.0.43: date-nav arrows strip a bit larger + shine (عبدالله). v2.0.39: date line above table (اليوم/التاريخ + prev/next arrows)
    slightly larger, luxurious bold pure white/black auto per theme.
    عبدالله: «تكبرها شوية... مبين كويس حتى ينشاف». Small increase
    only; no other font/layout changes. */
@@ -947,16 +947,22 @@ html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not
   text-shadow:0 2px 3px var(--ao,#000),0 0 6px var(--ao,#000),0 0 12px var(--ao,#000),0 0 24px var(--ao,#000)!important}
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dnav input,
 html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dnav button{
-  font-size:24pt!important;font-weight:900!important;
+  font-size:28pt!important;font-weight:900!important;opacity:1!important;
   color:var(--ac,#ffffff)!important;-webkit-text-fill-color:var(--ac,#ffffff)!important;
-  text-shadow:0 2px 3px var(--ao,#000),0 0 8px var(--ao,#000)!important}
+  -webkit-text-stroke:.6px var(--ao,#000000)!important;paint-order:stroke fill!important;
+  text-shadow:0 2px 3px var(--ao,#000),0 0 6px var(--ao,#000),0 0 12px var(--ao,#000),0 0 24px var(--ao,#000)!important}
+/* compensate strip growth so table/page positions stay exactly as before */
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dnav{
+  margin-top:-6px!important;margin-bottom:-6px!important}
 @media (max-width:600px) and (orientation:portrait){
   html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dayh,
   html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dayh *{
     font-size:56px!important}
   html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dnav input,
   html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dnav button{
-    font-size:26pt!important}
+    font-size:30pt!important}
+  html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j) body .dnav{
+    margin-top:-4px!important;margin-bottom:-4px!important}
 }
 
 /* Alarm test button (near enable) + status card */
