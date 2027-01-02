@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.51";
+  var PWA_VERSION = "v2.0.52";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -415,12 +415,26 @@
         iqamaOffsets: offsets
       };
     }
-    var lastPushSig = "";
+    var lastPushSig = "", lastPushError = "", pushTries = 0;
+    function keyMatches(sub, key) {
+      try {
+        var cur = sub.options && sub.options.applicationServerKey;
+        if (!cur) return true;
+        var a = new Uint8Array(cur);
+        if (a.length !== key.length) return false;
+        for (var i = 0; i < a.length; i++) if (a[i] !== key[i]) return false;
+        return true;
+      } catch (e) { return true; }
+    }
     function pushSubscribe() {
       if (!pushOK || !enabled()) return Promise.resolve(false);
       return Promise.all([registration(), fetchVapidKey()]).then(function (parts) {
         var reg = parts[0], key = parts[1];
         return reg.pushManager.getSubscription().then(function (existing) {
+          if (existing && !keyMatches(existing, key))
+            return existing.unsubscribe().catch(function () {}).then(function () {
+              return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            });
           return existing || reg.pushManager.subscribe({
             userVisibleOnly: true, applicationServerKey: key
           });
@@ -434,10 +448,16 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ subscription: sub.toJSON(), settings: settings })
         }).then(function (res) {
-          if (res.ok) lastPushSig = sig;
+          if (res.ok) { lastPushSig = sig; lastPushError = ""; pushTries = 0; }
+          else lastPushError = "subscribe HTTP " + res.status;
           return res.ok;
         });
-      }).catch(function () { return false; }); /* Worker unreachable: local layer still works */
+      }).catch(function (e) {
+        /* Never silent again: record why, retry a few times. */
+        lastPushError = (e && (e.name + ": " + e.message)) || "push error";
+        if (++pushTries <= 4) setTimeout(pushSubscribe, 4000 * pushTries);
+        return false;
+      });
     }
     function pushUnsubscribe() {
       lastPushSig = "";
@@ -713,6 +733,7 @@
       var nextRow = rows.filter(function (r) { return r.kind === "adhan" && r.min > nowMin; })[0];
       var testTitle = "حان وقت أذان صلاة " + (nextRow ? nextRow.name : "الظهر");
       alarmSound(testTitle);
+      if (Notification.permission === "granted") pushSubscribe(); /* inside the tap gesture (iOS) */
       var lines = ["🔔 النطق «" + testTitle + "» ثلاث مرات، ثم جرس يرن دقيقة، غفوة، ويرن مرة أخرى حتى تضغط «إيقاف المنبه»."];
       if (!supported) {
         lines.push(isIOS && !standalone
@@ -737,7 +758,8 @@
             tag: "pt-test-local", icon: "icons/icon-192.png",
             badge: "icons/icon-192.png", dir: "rtl", lang: "ar",
             vibrate: [300, 150, 300], renotify: true, data: { url: "./" }
-          }).then(function () { return reg; });
+          }).catch(function () { /* local banner may fail; still prove server push */ })
+            .then(function () { return reg; });
         }).then(function (reg) {
           lines.push("✓ إشعار محلي: أُرسل الآن.");
           if (!pushOK) {
@@ -748,7 +770,7 @@
             return reg.pushManager.getSubscription();
           }).then(function (sub) {
             if (!sub) {
-              lines.push("❌ اشتراك الإشعارات والتطبيق مغلق: لم يتم. تأكد من الإنترنت وحاول مرة أخرى.");
+              lines.push("❌ اشتراك الإشعارات والتطبيق مغلق: لم يتم. " + (lastPushError ? "(" + lastPushError + ") " : "") + "تأكد من الإنترنت وحاول مرة أخرى.");
               showStatus(lines); return lines;
             }
             lines.push("✓ اشتراك الإشعارات والتطبيق مغلق: موجود.");
@@ -762,7 +784,7 @@
                   lines.push("✓ السيرفر: أرسل إشعاراً تجريبياً الآن — سيصلك حتى لو أغلقت التطبيق.");
                   lines.push("للتأكد بنفسك: أغلق التطبيق تماماً ثم افتحه واضغط الاختبار، أو انتظر الأذان القادم والتطبيق مغلق.");
                 } else {
-                  lines.push("❌ السيرفر: لم يؤكد الإرسال. حاول مرة أخرى بعد لحظات.");
+                  lines.push("❌ السيرفر: لم يؤكد الإرسال" + (j && j.error ? " (" + j.error + ")" : "") + ". حاول مرة أخرى بعد لحظات.");
                 }
                 showStatus(lines); return lines;
               });
@@ -797,6 +819,7 @@
         if (perm === "granted") {
           try { localStorage.setItem("pwaNotify", "1"); } catch (e) {}
           lastSig = "";
+          pushSubscribe(); /* inside the tap gesture (iOS) */
           schedule().then(function () {
             return registration().then(function (reg) {
               return reg.showNotification("تم تفعيل إشعارات الأذان والإقامة", {
@@ -831,6 +854,23 @@
     }, 60000);
     paint();
     setTimeout(schedule, 1500); /* let the platform render today's table */
+    /* Unlock audio on first touch so the bell/voice can sound at
+       adhan time even if the app sat open untouched (autoplay rules
+       otherwise silently block it). */
+    document.addEventListener("pointerdown", function unlock() {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !audioCtx) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+      document.removeEventListener("pointerdown", unlock);
+    });
+    /* Watchdog: if the table was not ready / not showing today when
+       schedule() first ran, timers were never set. Re-check every
+       30s and reschedule whenever enabled with no live events. */
+    setInterval(function () {
+      if (enabled() && !lastEvents.length) { lastSig = ""; schedule(); }
+    }, 30000);
     window.__pwaNotify = {
       schedule: schedule,
       enabled: enabled,
@@ -840,6 +880,7 @@
       parseTime: parseTime,
       readSchedule: readSchedule,
       test: testAlarm, bell: bell, speak: speak, stopAlarm: stopAlarm, alarmSound: alarmSound,
+      pushSubscribe: pushSubscribe, pushError: function () { return lastPushError; },
       alarmState: function () { return alarm ? { kind: alarm.kind, phase: alarm.phase, cycle: alarm.cycle } : null; }
     };
     return { schedule: schedule };
