@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.50";
+  var PWA_VERSION = "v2.0.51";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -12,6 +12,14 @@
     (window.innerWidth >= 1400 && window.innerWidth > window.innerHeight * 1.4 &&
      window.matchMedia("(hover: none)").matches);
   if (isTV) document.body.classList.add("tv-mode");
+
+  /* عبدالله: footer name only — remove «تصميم وإخراج» (v2.0.51).
+     Also set it here so installed copies update via the layer even
+     before index.html refreshes. نيابة ليما and the flag stay as-is. */
+  (function () {
+    var nmi = document.querySelector(".sig .nmi");
+    if (nmi) nmi.textContent = "عبدالله أحمد الشحي";
+  })();
 
   /* Self-healing settings guard, on ANY screen/device. عبدالله kept
      seeing tiny text after updates: saved original settings can shrink
