@@ -2,7 +2,7 @@
    The original design, themes and behaviour are untouched. */
 (function () {
   "use strict";
-  var PWA_VERSION = "v2.0.40";
+  var PWA_VERSION = "v2.0.41";
   window.__pwaVersion = PWA_VERSION;
   var standalone = window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
@@ -490,7 +490,9 @@
             var delay = item.when.getTime() - Date.now();
             if (delay < 2147483647) {
               timers.push(setTimeout(function () {
-                if (enabled()) reg.showNotification(p.title, p.options).catch(function () {});
+                if (!enabled()) return;
+                alarmSound(p.title);
+                reg.showNotification(p.title, p.options).catch(function () {});
               }, delay));
             }
             if (triggersOK) {
@@ -503,6 +505,148 @@
         });
       }).catch(function () {});
     }
+
+
+    /* ---------- alarm bell + Arabic speech (open app) ----------
+       عبدالله: «جرس ساعة» + «حان وقت الأذان / حان وقت الإقامة».
+       Open app: WebAudio bell chime + speechSynthesis. Closed app:
+       system notification sound only (iOS/Android do not allow a
+       custom push sound from a web app). */
+    var audioCtx = null;
+    function bell() {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        var t0 = audioCtx.currentTime + 0.02;
+        [0, 0.55, 1.1].forEach(function (off) {
+          [[880, .5], [1318, .28], [1760, .16], [2637, .07]].forEach(function (pr) {
+            var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = "sine"; o.frequency.value = pr[0];
+            g.gain.setValueAtTime(0.0001, t0 + off);
+            g.gain.exponentialRampToValueAtTime(pr[1], t0 + off + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.9);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(t0 + off); o.stop(t0 + off + 0.95);
+          });
+        });
+        return true;
+      } catch (e) { return false; }
+    }
+    function speak(text) {
+      try {
+        if (!("speechSynthesis" in window)) return false;
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "ar-SA"; u.rate = 0.92;
+        var v = speechSynthesis.getVoices().filter(function (x) {
+          return /^ar/i.test(x.lang || "");
+        })[0];
+        if (v) u.voice = v;
+        speechSynthesis.cancel();
+        setTimeout(function () { try { speechSynthesis.speak(u); } catch (e) {} }, 1750);
+        return true;
+      } catch (e) { return false; }
+    }
+    function alarmSound(title) { bell(); speak(title); }
+
+    /* «🔔 اختبار تنبيه الأذان»: bell+speech now, local notification,
+       and a real server push (/test) so closed-app delivery is
+       proven, with a clear Arabic status card. */
+    var testBtn = document.createElement("button");
+    testBtn.type = "button"; testBtn.id = "pwaAlarmTest";
+    testBtn.textContent = "🔔 اختبار تنبيه الأذان";
+    if (!isTV) document.body.appendChild(testBtn);
+    var statusCard = document.createElement("div");
+    statusCard.id = "pwaAlarmStatus"; statusCard.hidden = true;
+    statusCard.setAttribute("role", "status");
+    if (!isTV) document.body.appendChild(statusCard);
+    function showStatus(lines) {
+      statusCard.innerHTML = "";
+      var h = document.createElement("b");
+      h.textContent = "🔔 نتيجة اختبار تنبيه الأذان والإقامة";
+      statusCard.appendChild(h);
+      lines.forEach(function (l) {
+        var d = document.createElement("div"); d.textContent = l;
+        statusCard.appendChild(d);
+      });
+      var c = document.createElement("button");
+      c.type = "button"; c.textContent = "حسناً";
+      c.addEventListener("click", function () { statusCard.hidden = true; });
+      statusCard.appendChild(c);
+      statusCard.hidden = false;
+    }
+    var UNBLOCK = [
+      "❌ الإشعارات محظورة على هذا الجهاز — لهذا لم تسمع التنبيه.",
+      "لإلغاء الحظر على الآيفون:",
+      "١) افتح «الإعدادات» في الآيفون.",
+      "٢) اضغط «الإشعارات» ثم اختر «مواقيت الصلاة».",
+      "٣) فعّل «السماح بالإشعارات» و«الأصوات».",
+      "٤) ارجع هنا واضغط «🔔 اختبار تنبيه الأذان» مرة أخرى."
+    ];
+    function testAlarm() {
+      alarmSound("حان وقت أذان الصلاة");
+      var lines = ["🔔 سمعتَ الجرس والنطق الآن؟ هذا صوت التطبيق وهو مفتوح."];
+      if (!supported) {
+        lines.push(isIOS && !standalone
+          ? "❌ على الآيفون: ثبّت التطبيق أولاً (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه من الأيقونة."
+          : "❌ هذا المتصفح لا يدعم الإشعارات.");
+        showStatus(lines); return Promise.resolve(lines);
+      }
+      var permP = Notification.permission === "default"
+        ? Notification.requestPermission() : Promise.resolve(Notification.permission);
+      return permP.then(function (perm) {
+        if (perm === "denied") { showStatus(UNBLOCK); return UNBLOCK; }
+        if (perm !== "granted") {
+          lines.push("❌ لم يتم منح إذن الإشعارات. اضغط الزر ووافق على الإذن.");
+          showStatus(lines); return lines;
+        }
+        try { localStorage.setItem("pwaNotify", "1"); } catch (e) {}
+        lastSig = "";
+        lines.push("✓ إذن الإشعارات: مسموح.");
+        return schedule().then(function () { return registration(); }).then(function (reg) {
+          return reg.showNotification("حان وقت أذان الصلاة — اختبار", {
+            body: "هذا اختبار تنبيه الأذان والإقامة.",
+            tag: "pt-test-local", icon: "icons/icon-192.png",
+            badge: "icons/icon-192.png", dir: "rtl", lang: "ar",
+            vibrate: [300, 150, 300], renotify: true, data: { url: "./" }
+          }).then(function () { return reg; });
+        }).then(function (reg) {
+          lines.push("✓ إشعار محلي: أُرسل الآن.");
+          if (!pushOK) {
+            lines.push("⚠️ اشتراك الإشعارات والتطبيق مغلق: غير متاح على هذا المتصفح.");
+            showStatus(lines); return lines;
+          }
+          return pushSubscribe().then(function () {
+            return reg.pushManager.getSubscription();
+          }).then(function (sub) {
+            if (!sub) {
+              lines.push("❌ اشتراك الإشعارات والتطبيق مغلق: لم يتم. تأكد من الإنترنت وحاول مرة أخرى.");
+              showStatus(lines); return lines;
+            }
+            lines.push("✓ اشتراك الإشعارات والتطبيق مغلق: موجود.");
+            return fetch(PUSH_WORKER_URL + "/test", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ endpoint: sub.endpoint })
+            }).then(function (r) { return r.json().catch(function () { return {}; }); })
+              .then(function (j) {
+                if (j && j.ok && j.sent) {
+                  lines.push("✓ السيرفر: أرسل إشعاراً تجريبياً الآن — سيصلك حتى لو أغلقت التطبيق.");
+                  lines.push("للتأكد بنفسك: أغلق التطبيق تماماً ثم افتحه واضغط الاختبار، أو انتظر الأذان القادم والتطبيق مغلق.");
+                } else {
+                  lines.push("❌ السيرفر: لم يؤكد الإرسال. حاول مرة أخرى بعد لحظات.");
+                }
+                showStatus(lines); return lines;
+              });
+          });
+        }).catch(function () {
+          lines.push("❌ حدث خطأ أثناء الاختبار. تأكد من الإنترنت وحاول مرة أخرى.");
+          showStatus(lines); return lines;
+        });
+      }).catch(function () { showStatus(lines); return lines; });
+    }
+    testBtn.addEventListener("click", function () { testAlarm(); });
 
     function disable() {
       try { localStorage.setItem("pwaNotify", "0"); } catch (e) {}
@@ -519,7 +663,7 @@
         return;
       }
       if (Notification.permission === "denied") {
-        show("الإشعارات محظورة لهذا التطبيق. فعّلها من إعدادات المتصفح أو الهاتف ثم عد واضغط الزر.", "حسناً", "ios");
+        showStatus(UNBLOCK);
         return;
       }
       if (enabled()) { disable(); return; }
@@ -568,7 +712,8 @@
       events: function () { return lastEvents; },
       triggersSupported: triggersOK,
       parseTime: parseTime,
-      readSchedule: readSchedule
+      readSchedule: readSchedule,
+      test: testAlarm, bell: bell, speak: speak
     };
     return { schedule: schedule };
   })();
@@ -1887,6 +2032,15 @@
     if (closeBtn && closeBtn.nextSibling) menu.insertBefore(upd, closeBtn.nextSibling);
     else if (menu.firstChild) menu.insertBefore(upd, menu.firstChild);
     else menu.appendChild(upd);
+    var alarmTest = document.createElement("button");
+    alarmTest.type = "button"; alarmTest.className = "pwaMenuEntry pwaAlarmTestEntry";
+    alarmTest.innerHTML = "<i>🔔</i><span>اختبار تنبيه الأذان</span>";
+    alarmTest.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (window.__pwaNotify) window.__pwaNotify.test();
+    });
+    if (upd.nextSibling) menu.insertBefore(alarmTest, upd.nextSibling);
+    else menu.appendChild(alarmTest);
     setCyl(cylStored());
     window.__pwaCyl={set:setCyl,
       get:function(){return document.body.dataset.pwaCyl||"burgundy"},
